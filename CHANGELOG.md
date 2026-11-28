@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4 — 2026-11-28
+
+- Replace the sidebar divider line with a centered grip (5d11275)
+
 ## 0.2.3 — 2026-11-28
 
 - Confirm every link open and fix crash on invalid URLs (e318e82)
