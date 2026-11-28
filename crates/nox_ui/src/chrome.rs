@@ -1107,8 +1107,20 @@ fn render_sidebar(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
                 .bottom_0()
                 .right(px(-3.))
                 .w(px(6.))
+                .group("sidebar-divider")
+                .flex()
+                .items_center()
+                .justify_center()
                 .cursor(CursorStyle::ResizeLeftRight)
-                .child(div().absolute().top_0().bottom_0().left(px(3.)).w(px(1.)).bg(theme.border))
+                // No line (the pane card's border already separates it): only a grip in the
+                // middle; the whole edge stays draggable.
+                .child(div().w(px(4.)).h(px(32.)).rounded_full().bg(theme.border).group_hover(
+                    "sidebar-divider",
+                    {
+                        let c = theme.text_muted;
+                        move |s| s.bg(c)
+                    },
+                ))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|root, _, _, cx| {

@@ -410,7 +410,9 @@ keeps the toggle and the buttons.
 - Drag a workspace header to reorder workspaces: dropped on another workspace's block (its
   header, plus its tabs in `"all"` mode) it takes that workspace's place, marked by an `accent`
   edge above or below the block. The active workspace stays active.
-- Sidebar width: drag its 1px divider, min 160 px, max 360 px, default 220 px; persisted.
+- Sidebar width: drag its right edge, min 160 px, max 360 px, default 220 px; persisted. The
+  edge draws no line (the pane card's border separates it), only a small grip (4 × 32 px,
+  `border`, `text-muted` on hover) in its vertical middle; the whole edge height is draggable.
 - `⌘\` or the sidebar toggle `[◧]` in the title bar hides and shows it; the state is persisted.
   While hidden, `⌘1…9` and the palette still switch tabs.
 - **When `tabs.position` is `top` or `bottom`** the sidebar is off by default and the tab bar
