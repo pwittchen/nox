@@ -304,6 +304,18 @@ section { padding: 0 24px; }
 }
 .hero-cta .install-cmd { margin: 0; }
 
+/* Product Hunt badge: one image per page theme. */
+.ph-badge { display: inline-block; margin-top: 24px; line-height: 0; }
+.ph-badge img { width: 250px; height: 54px; transition: transform 0.2s var(--ease); }
+.ph-badge:hover img { transform: scale(1.03); }
+.ph-badge .ph-dark { display: none; }
+:root[data-theme="dark"] .ph-badge .ph-light { display: none; }
+:root[data-theme="dark"] .ph-badge .ph-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ph-badge .ph-light { display: none; }
+  :root:not([data-theme="light"]) .ph-badge .ph-dark { display: block; }
+}
+
 /* ---- buttons ---- */
 .btn {
   display: inline-flex;
