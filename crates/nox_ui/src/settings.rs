@@ -68,6 +68,32 @@ fn section_of_key(key: &str) -> Option<Section> {
     nox_config::find_setting(key).map(|m| m.section)
 }
 
+/// The sidebar icon of a settings section.
+fn section_icon(section: Section) -> &'static str {
+    match section {
+        Section::General => "icons/ui/settings.svg",
+        Section::Appearance => "icons/ui/palette.svg",
+        Section::Tabs => "icons/ui/tabs.svg",
+        Section::Font => "icons/ui/font.svg",
+        Section::Terminal => "icons/ui/window.svg",
+        Section::Shell => "icons/ui/terminal.svg",
+        Section::Workspaces => "icons/ui/stack.svg",
+        Section::Agents => "icons/ui/agent.svg",
+        Section::Icons => "icons/ui/shapes.svg",
+        Section::Keys => "icons/ui/keyboard.svg",
+    }
+}
+
+/// A sidebar entry's content: icon + label, the icon in the entry's text color.
+fn section_entry(icon: &'static str, label: &'static str, color: gpui::Hsla) -> impl IntoElement {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(8.))
+        .child(gpui::svg().path(icon).size(px(14.)).flex_none().text_color(color))
+        .child(label)
+}
+
 impl SettingsView {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| TextInput::new(cx, "Search settings"));
@@ -971,7 +997,11 @@ impl Render for SettingsView {
                     this.search.update(cx, |i, cx| i.set_text_cursor_end("", cx));
                     cx.notify();
                 }))
-                .child(s.label())
+                .child(section_entry(
+                    section_icon(s2),
+                    s.label(),
+                    if on { theme.text } else { theme.text_muted },
+                ))
         });
         let show_about = self.about && query.is_empty();
         let about_item = div()
@@ -992,7 +1022,11 @@ impl Render for SettingsView {
                 this.search.update(cx, |i, cx| i.set_text_cursor_end("", cx));
                 cx.notify();
             }))
-            .child("About");
+            .child(section_entry(
+                "icons/ui/info.svg",
+                "About",
+                if show_about { theme.text } else { theme.text_muted },
+            ));
         let about_page = show_about.then(|| {
             div()
                 .flex()

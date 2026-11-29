@@ -467,8 +467,8 @@ keeps the toggle and the buttons.
 - `⌘,` / nox → Settings… opens a separate, single-instance Settings window (a second `⌘,`
   focuses it). It is a view over `config.toml` (see 11), not a separate store: the file stays
   the single source of truth.
-- Layout: a sidebar of sections mirroring the config tables — General (`[app]`), Appearance
-  (`[ui]`, theme, mode), Tabs (`[tabs]`), Font (`[font]`), Terminal (`[terminal]`), Shell
+- Layout: a sidebar of sections (each with an icon) mirroring the config tables — General
+  (`[app]`), Appearance (`[ui]`, theme, mode), Tabs (`[tabs]`), Font (`[font]`), Terminal (`[terminal]`), Shell
   (`[shell]`, `[shell.env]`), Workspaces (`[workspaces]`), Agents (`[agents]`, the configured
   agents and their commands), Icons (`[icons]`), Keys (`[keys]`), plus **About** pinned to the
   bottom of the sidebar (the About window's content, see 5.11) — and a scrollable form on the
