@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5 — 2026-11-29
+
+- Add icons to the Settings sidebar sections (4443bdc)
+- Add a Product Hunt gallery image with agents (d442948)
+- Add a Product Hunt badge to the website and README (145214d)
+- Add a demo video modal to the website (a27c1ba)
+- Add a demo video of nox (2ec6130)
+- Add Product Hunt gallery images and app screenshots (3b14114)
+
 ## 0.2.4 — 2026-11-28
 
 - Replace the sidebar divider line with a centered grip (5d11275)
