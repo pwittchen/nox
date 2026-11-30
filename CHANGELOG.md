@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6 — 2026-11-30
+
+- Link the project website in the About window (ff61594)
+
 ## 0.2.5 — 2026-11-29
 
 - Add icons to the Settings sidebar sections (4443bdc)
