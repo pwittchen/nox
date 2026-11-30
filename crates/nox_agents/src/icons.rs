@@ -514,6 +514,14 @@ fn interpreter_target(exe: &str, args: &[String]) -> Option<String> {
             args.get(pos + 1).cloned()
         }
         "gh" => (args.first().map(String::as_str) == Some("copilot")).then(|| "copilot".into()),
+        // A shell running a script (`bash ~/.local/bin/junie`: launcher scripts that keep the
+        // real binary as a child), not `-c` commands or interactive / login shells.
+        shell if is_shell(shell) => {
+            if args.iter().any(|a| matches!(a.as_str(), "-c" | "--command" | "-s")) {
+                return None;
+            }
+            first_non_flag(args, &["-o", "-O", "+O", "--rcfile", "--init-file", "-C", "--init-command"])
+        }
         _ => None,
     }
 }
@@ -880,6 +888,16 @@ mod tests {
         assert_eq!(t.icon_for(Some(&p("zsh", &[])), None, "/bin/zsh"), Icon::TERMINAL);
         assert_eq!(t.icon_for(Some(&p("-zsh", &[])), None, "-zsh"), Icon::TERMINAL);
         assert_eq!(t.icon_for(Some(&p("bash", &[])), None, "/bin/zsh"), Icon::Builtin("shell"));
+        // A launcher script run by a shell (Junie's `~/.local/bin/junie` is a bash script).
+        let junie = p("bash", &["/Users/me/.local/bin/junie", "--resume"]);
+        assert_eq!(t.icon_for(Some(&junie), None, "/bin/zsh"), Icon::Builtin("junie"));
+        assert_eq!(t.agent_kind(Some(&junie), None).as_deref(), Some("junie"));
+        // Other scripts, `-c` commands and interactive flags stay shells.
+        let build = p("bash", &["./build.sh"]);
+        assert_eq!(t.icon_for(Some(&build), None, "/bin/bash"), Icon::TERMINAL);
+        assert_eq!(t.agent_kind(Some(&build), None), None);
+        assert_eq!(t.icon_for(Some(&p("zsh", &["-c", "junie"])), None, "/bin/zsh"), Icon::TERMINAL);
+        assert_eq!(t.icon_for(Some(&p("zsh", &["-il"])), None, "/bin/zsh"), Icon::TERMINAL);
         // A stale agent title in a shell does not show the agent.
         assert_eq!(t.icon_for(Some(&p("zsh", &[])), Some("✳ Claude Code"), "/bin/zsh"), Icon::TERMINAL);
         // Unknown process (Claude's native binary is named after its version) → title.
