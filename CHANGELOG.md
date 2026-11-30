@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7 — 2026-11-30
+
+- Add Junie agent icon (718ee7a)
+
 ## 0.2.6 — 2026-11-30
 
 - Link the project website in the About window (ff61594)
