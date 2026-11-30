@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8 — 2026-11-30
+
+- Detect agents launched through shell scripts (1b23f6a)
+
 ## 0.2.7 — 2026-11-30
 
 - Add Junie agent icon (718ee7a)
