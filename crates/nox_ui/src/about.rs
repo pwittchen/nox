@@ -15,6 +15,7 @@ use crate::theme::Theme;
 
 pub const AUTHOR: &str = "Piotr Wittchen";
 pub const AUTHOR_WEBSITE: &str = "https://wittchen.io";
+pub const WEBSITE: &str = "https://noxterminal.app/";
 pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 
 static ICON: LazyLock<Arc<Image>> = LazyLock::new(|| {
@@ -33,7 +34,7 @@ pub fn open_about_window(cx: &mut App) {
     if crate::util::activate_if_open(existing, cx) {
         return;
     }
-    let bounds = Bounds::centered(None, size(px(360.), px(430.)), cx);
+    let bounds = Bounds::centered(None, size(px(360.), px(450.)), cx);
     let opts = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         titlebar: Some(TitlebarOptions {
@@ -96,7 +97,7 @@ fn link_row(
 }
 
 fn strip_scheme(url: &str) -> String {
-    url.trim_start_matches("https://").trim_start_matches("http://").to_string()
+    url.trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/').to_string()
 }
 
 /// Icon, name, tagline and version, centered (the About window and Settings → About).
@@ -114,7 +115,7 @@ pub fn header(theme: &Theme) -> gpui::Div {
         .child(div().mt(px(10.)).text_color(theme.text_muted).child(version))
 }
 
-/// Author, website and source rows under a hairline.
+/// Author, project website, author's website and source rows under a hairline.
 #[must_use]
 pub fn details(theme: &Theme) -> gpui::Div {
     div()
@@ -133,7 +134,14 @@ pub fn details(theme: &Theme) -> gpui::Div {
                 .child(div().text_color(theme.text_muted).child("Author"))
                 .child(AUTHOR),
         )
-        .child(link_row("about-website", "Website", strip_scheme(AUTHOR_WEBSITE), AUTHOR_WEBSITE, theme))
+        .child(link_row("about-website", "Website", strip_scheme(WEBSITE), WEBSITE, theme))
+        .child(link_row(
+            "about-author-website",
+            "Author's website",
+            strip_scheme(AUTHOR_WEBSITE),
+            AUTHOR_WEBSITE,
+            theme,
+        ))
         .child(link_row("about-source", "Source", strip_scheme(REPOSITORY), REPOSITORY, theme))
 }
 
@@ -183,6 +191,7 @@ mod tests {
     #[test]
     fn links_show_without_scheme() {
         assert_eq!(strip_scheme("https://wittchen.io"), "wittchen.io");
+        assert_eq!(strip_scheme(WEBSITE), "noxterminal.app");
         assert_eq!(strip_scheme("http://example.com/x"), "example.com/x");
         assert_eq!(strip_scheme("github.com/a/b"), "github.com/a/b");
         assert!(REPOSITORY.starts_with("https://"));

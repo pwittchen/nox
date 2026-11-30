@@ -525,8 +525,8 @@ Two independent settings: the terminal font (`font.family`) and the interface fo
 ### 5.11 About window
 - nox → **About nox** opens a small single-instance window (a second request brings it to the
   front): the app icon, the name, the tagline ("stay in command."), `Version x.y.z` (the
-  crate version), then rows for the author (Piotr Wittchen) and links to the author's website
-  (`wittchen.io`) and the app's source repository (`github.com/pwittchen/nox`); links open in
+  crate version), then rows for the author (Piotr Wittchen) and links to the project website
+  (`noxterminal.app`), the author's website (`wittchen.io`) and the app's source repository (`github.com/pwittchen/nox`); links open in
   the default browser. Not resizable; `Esc` or `⌘W` closes it. The same content is the About
   page of Settings (see 5.9).
 - Under the version, an update row (also on the Settings About page and under Settings →
