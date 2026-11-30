@@ -84,6 +84,7 @@ builtin_icons!(
     "ollama",
     "antigravity",
     "aictl",
+    "junie",
     // languages / runtimes
     "python",
     "java",
@@ -168,6 +169,7 @@ pub const BUILTIN_AGENT_KINDS: &[(&str, &str)] = &[
     ("ollama", "ollama"),
     ("agy", "antigravity"),
     ("aictl", "aictl"),
+    ("junie", "junie"),
 ];
 
 /// Executable → built-in agent kind.
@@ -188,6 +190,7 @@ const AGENT_EXES: &[(&str, &str)] = &[
     ("agy", "agy"),
     ("antigravity", "agy"),
     ("aictl", "aictl"),
+    ("junie", "junie"),
 ];
 
 /// Executable → built-in icon. Agent executables come from [`AGENT_EXES`].
@@ -380,6 +383,7 @@ const AGENT_PACKAGES: &[(&str, &str)] = &[
     ("@github/copilot", "copilot"),
     ("opencode-ai", "opencode"),
     ("@sourcegraph/amp", "amp"),
+    ("@jetbrains/junie-cli", "junie"),
     ("aider-chat", "aider"),
 ];
 
@@ -711,6 +715,7 @@ pub fn brand_tint(name: &str) -> Option<u32> {
         "codex" => 0x10A37F,
         "gemini" | "gcloud" | "antigravity" => 0x4285F4,
         "aictl" => 0x5ED3F3,
+        "junie" => 0x47E054,
         "copilot" => 0x8957E5,
         "aider" => 0x14B014,
         "python" => 0x3776AB,
@@ -845,6 +850,7 @@ mod tests {
             ),
             ("node", &["/x/node_modules/@anthropic-ai/claude-code/cli.js", "--resume", "abc"], "claude"),
             ("node", &["/x/node_modules/@google/gemini-cli/dist/index.js"], "gemini"),
+            ("node", &["/x/node_modules/@jetbrains/junie-cli/dist/index.js"], "junie"),
             ("node", &["server.js"], "node"),
             ("node", &["-e", "console.log(1)"], "node"),
             ("node", &[], "node"),
@@ -973,6 +979,7 @@ mod tests {
         assert_eq!(t.icon_for_kind("weird"), Icon::Builtin("agent"));
         assert_eq!(t.icon_for_kind("agy"), Icon::Builtin("antigravity"));
         assert_eq!(t.icon_for_kind("aictl"), Icon::Builtin("aictl"));
+        assert_eq!(t.icon_for_kind("junie"), Icon::Builtin("junie"));
         assert_eq!(builtin_icon_svg("no-such-icon"), None);
     }
 
@@ -993,6 +1000,7 @@ mod tests {
             ("agy", "agy"),
             ("antigravity", "agy"),
             ("aictl", "aictl"),
+            ("junie", "junie"),
         ] {
             assert_eq!(t.agent_kind(Some(&p(exe, &[])), None).as_deref(), Some(kind));
         }
