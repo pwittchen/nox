@@ -508,7 +508,7 @@ Two independent settings: the terminal font (`font.family`) and the interface fo
 - **Terminal font** — default **JetBrains Mono**, 14 pt, 100% line height. Bundled alternatives
   (all monospace): MesloLGS NF (Meslo LG, Apache License 2.0, with Nerd Fonts glyphs, MIT) and,
   under SIL OFL 1.1, Geist Mono, IBM Plex Mono, Fira Code, Cascadia Code, Iosevka, Hack,
-  Source Code Pro, Commit Mono. The system fonts SF Mono and Menlo are also offered (not
+  Source Code Pro, Commit Mono, OpenMono. The system fonts SF Mono and Menlo are also offered (not
   bundled, always present on macOS). Ligatures stay off regardless of the font (see 2).
 - **Interface font** — default **system** (`.SystemUIFont`, SF Pro), the same as in zora and
   kayet. Bundled alternatives (SIL OFL 1.1): Geist, Inter, IBM Plex Sans.

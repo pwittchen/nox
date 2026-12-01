@@ -60,6 +60,7 @@ pub const BUNDLED_TERMINAL_FONTS: &[(&str, &str)] = &[
     ("Hack", "hack"),
     ("Source Code Pro", "source-code-pro"),
     ("CommitMono", "commit-mono"),
+    ("OpenMono", "openmono"),
 ];
 
 pub const BUNDLED_UI_FONTS: &[(&str, &str)] =

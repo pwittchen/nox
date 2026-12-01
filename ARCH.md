@@ -172,7 +172,7 @@ PTY ─▶ reader thread: poll + read 64 KiB ─▶ OscSniffer (OSC 7/133/9/777,
 ## Differences from the spec
 
 - **Iosevka is not bundled**: its four faces are ~45 MB and would break the `.dmg < 20 MB`
-  target. It works when installed. The other nine families are bundled (`assets/fonts`).
+  target. It works when installed. The other ten families are bundled (`assets/fonts`).
 - **Fonts load lazily** (`CTFontManager`-equivalent via GPUI's `add_fonts`): the configured
   terminal / interface fonts at startup, others when picked in Settings.
 - **Unix socket length**: when `~/.nox/run/nox.sock` would exceed the 104-byte `sun_path` limit
