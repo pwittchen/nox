@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9 — 2026-12-01
+
+- Add mikr.us CLI icon (68bab0b)
+
 ## 0.2.8 — 2026-11-30
 
 - Detect agents launched through shell scripts (1b23f6a)
