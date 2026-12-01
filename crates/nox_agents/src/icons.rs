@@ -121,6 +121,7 @@ builtin_icons!(
     "gcloud",
     "azure",
     "fly",
+    "mikrus",
     // editors
     "vim",
     "emacs",
@@ -311,6 +312,7 @@ const EXE_ICONS: &[(&str, &str)] = &[
     ("az", "azure"),
     ("fly", "fly"),
     ("flyctl", "fly"),
+    ("mikrus", "mikrus"),
     // editors
     ("vim", "vim"),
     ("nvim", "vim"),
@@ -754,6 +756,7 @@ pub fn brand_tint(name: &str) -> Option<u32> {
         "aws" => 0xFF9900,
         "azure" => 0x0078D4,
         "fly" => 0x8B5CF6,
+        "mikrus" => 0xEE7225,
         "vim" => 0x019733,
         "emacs" => 0x7F5AB6,
         "helix" => 0x706CC2,
@@ -834,6 +837,7 @@ mod tests {
             ("brew", "brew"),
             ("tofu", "terraform"),
             ("flyctl", "fly"),
+            ("mikrus", "mikrus"),
             ("xcodebuild", "swift"),
             ("R", "r"),
             ("node20", "node"),

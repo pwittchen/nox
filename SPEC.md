@@ -202,7 +202,7 @@ so they carry over unchanged.
   - **Version control**: Git (`git`, `lazygit`, `tig`, `gh`), Jujutsu (`jj`).
   - **Containers / cloud / infra**: Docker (`docker`, `docker-compose`, `lazydocker`),
     Kubernetes (`kubectl`, `k9s`, `helm`), Terraform / OpenTofu, AWS CLI, gcloud, Azure CLI,
-    Fly (`fly`, `flyctl`).
+    Fly (`fly`, `flyctl`), mikr.us (`mikrus`).
   - **Editors**: Vim / Neovim, Emacs, Helix, nano, micro.
   - **Databases**: PostgreSQL (`psql`, `pgcli`), MySQL, SQLite, Redis (`redis-cli`), MongoDB
     (`mongosh`).
