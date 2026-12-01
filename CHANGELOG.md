@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.10 — 2026-12-01
+
+- Mention OpenMono among the bundled fonts on the website (23b4943)
+- Bundle OpenMono as a terminal font (da19d2a)
+- added AGENTS.md (bea217b)
+- Switch Product Hunt badges to the follow variant (bbba2fa)
+
 ## 0.2.9 — 2026-12-01
 
 - Add mikr.us CLI icon (68bab0b)
