@@ -1366,6 +1366,9 @@ mod tests {
         assert!(!session.is_busy());
         session.write(b"exec 2>&1; sleep 30\r");
         assert!(wait_until(|| session.is_busy()), "screen: {}", session.screen_text());
+        // The forked child owns the foreground before it execs `sleep`; on a slow machine it can
+        // still be named after the shell for a moment.
+        assert!(wait_until(|| session.foreground().is_some_and(|p| p.exe == "sleep")));
         let fg = session.foreground().unwrap();
         assert_ne!(fg.pid, session.pid());
         assert_eq!(fg.exe, "sleep");
