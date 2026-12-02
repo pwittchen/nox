@@ -55,6 +55,10 @@ pub struct SettingsView {
     expanded: Option<String>,
     /// The About page (bottom of the sidebar) instead of a config section.
     about: bool,
+    /// Dropdown choices that are expensive to list, built on first use and refreshed when a
+    /// dropdown opens. Never per render: every scroll-wheel event re-renders the view, and listing
+    /// the installed fonts takes CoreText tens of milliseconds (more with many fonts installed).
+    choices: BTreeMap<&'static str, Vec<String>>,
     subs: Vec<Subscription>,
 }
 
@@ -118,6 +122,7 @@ impl SettingsView {
             recording: None,
             expanded: None,
             about: false,
+            choices: BTreeMap::new(),
             subs,
         }
     }
@@ -415,17 +420,9 @@ impl SettingsView {
                     }))
                     .into_any_element()
             }
-            SettingKind::String if key == "font.family" => {
-                let choices = crate::fonts::terminal_font_choices(cx);
+            SettingKind::String if Self::is_listed_choice(key) => {
+                let choices = self.listed_choices(key, cx);
                 self.choice_list(key, choices, value, disabled, cx)
-            }
-            SettingKind::String if key == "ui.font_family" => {
-                let choices = crate::fonts::ui_font_choices(cx);
-                self.choice_list(key, choices, value, disabled, cx)
-            }
-            SettingKind::String if key == "ui.theme" => {
-                let names = nox_theme::available_theme_names(&nox_config::themes_dir());
-                self.choice_list(key, names, value, disabled, cx)
             }
             SettingKind::String | SettingKind::StringList => {
                 let list = matches!(meta.kind, SettingKind::StringList);
@@ -445,6 +442,23 @@ impl SettingsView {
             SettingKind::Map => self.map_editor(key, value, window, cx),
             SettingKind::Agents => Self::agents_editor(cx),
         }
+    }
+
+    /// String settings whose choices come from the system (fonts) or the themes directory.
+    fn is_listed_choice(key: &str) -> bool {
+        matches!(key, "font.family" | "ui.font_family" | "ui.theme")
+    }
+
+    /// The cached choices of a listed-choice setting, listing them on first use.
+    fn listed_choices(&mut self, key: &'static str, cx: &mut Context<Self>) -> Vec<String> {
+        self.choices
+            .entry(key)
+            .or_insert_with(|| match key {
+                "font.family" => crate::fonts::terminal_font_choices(cx),
+                "ui.font_family" => crate::fonts::ui_font_choices(cx),
+                _ => nox_theme::available_theme_names(&nox_config::themes_dir()),
+            })
+            .clone()
     }
 
     fn choice_list(
@@ -495,6 +509,10 @@ impl SettingsView {
             .when(!disabled, |d| {
                 d.on_click(cx.listener(move |this, _, _, cx| {
                     let open = this.expanded.as_deref() != Some(key);
+                    // Pick up fonts / themes installed since the list was built.
+                    if open {
+                        this.choices.remove(key);
+                    }
                     // Show each font in its own face: register the bundled families first.
                     if open && key == "font.family" {
                         for (f, _) in crate::assets::BUNDLED_TERMINAL_FONTS {
