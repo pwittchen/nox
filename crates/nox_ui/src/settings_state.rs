@@ -37,6 +37,9 @@ impl Settings {
 }
 
 pub const DEFAULT_TERMINAL_FONT: &str = "JetBrains Mono";
+/// The last fallback of every terminal font: a bundled Nerd Font, so the Powerline / Nerd Font
+/// icons of shell prompts (Oh My Zsh, Powerlevel10k, Starship) render with any primary font.
+pub const SYMBOLS_FALLBACK_FONT: &str = "MesloLGS NF";
 pub const SYSTEM_UI_FONT: &str = ".SystemUIFont";
 
 #[must_use]
@@ -54,7 +57,8 @@ pub fn parse_weight(s: &str) -> FontWeight {
     }
 }
 
-/// `font.family` is a family or a comma-separated list, always followed by `JetBrains` Mono.
+/// `font.family` is a family or a comma-separated list, always followed by `JetBrains` Mono and
+/// then the Nerd Font symbols fallback (each only if not already listed).
 #[must_use]
 pub fn term_font(config: &Config) -> TermFont {
     let mut families: Vec<String> =
@@ -62,10 +66,12 @@ pub fn term_font(config: &Config) -> TermFont {
     if families.is_empty() {
         families.push(DEFAULT_TERMINAL_FONT.to_string());
     }
-    let primary = families.remove(0);
-    if !families.iter().any(|f| f == DEFAULT_TERMINAL_FONT) && primary != DEFAULT_TERMINAL_FONT {
-        families.push(DEFAULT_TERMINAL_FONT.to_string());
+    for f in [DEFAULT_TERMINAL_FONT, SYMBOLS_FALLBACK_FONT] {
+        if !families.iter().any(|x| x.eq_ignore_ascii_case(f)) {
+            families.push(f.to_string());
+        }
     }
+    let primary = families.remove(0);
     TermFont {
         family: primary.into(),
         fallbacks: families,
@@ -128,19 +134,21 @@ mod tests {
         c.font.family = " Fira Code , Hack ,, ".into();
         let f = term_font(&c);
         assert_eq!(f.family.as_ref(), "Fira Code");
-        assert_eq!(f.fallbacks, vec!["Hack".to_string(), DEFAULT_TERMINAL_FONT.to_string()]);
+        assert_eq!(f.fallbacks, ["Hack", DEFAULT_TERMINAL_FONT, SYMBOLS_FALLBACK_FONT]);
 
         // Already listed: not added twice.
         c.font.family = "Hack, JetBrains Mono".into();
-        assert_eq!(term_font(&c).fallbacks, vec![DEFAULT_TERMINAL_FONT.to_string()]);
+        assert_eq!(term_font(&c).fallbacks, [DEFAULT_TERMINAL_FONT, SYMBOLS_FALLBACK_FONT]);
+        c.font.family = "meslolgs nf".into();
+        assert_eq!(term_font(&c).fallbacks, [DEFAULT_TERMINAL_FONT]);
 
-        // The default itself needs no fallback; an empty family means the default.
+        // The default is followed only by the symbols; an empty family means the default.
         c.font.family = "JetBrains Mono".into();
-        assert!(term_font(&c).fallbacks.is_empty());
+        assert_eq!(term_font(&c).fallbacks, [SYMBOLS_FALLBACK_FONT]);
         c.font.family = " , ".into();
         let f = term_font(&c);
         assert_eq!(f.family.as_ref(), DEFAULT_TERMINAL_FONT);
-        assert!(f.fallbacks.is_empty());
+        assert_eq!(f.fallbacks, [SYMBOLS_FALLBACK_FONT]);
     }
 
     #[test]

@@ -1397,7 +1397,9 @@ y = 0
 ```
 
 - `font.family`: a family or comma-separated list, always followed by JetBrains Mono, so a font
-  that isn't installed falls back to it (with a notice). Default `"JetBrains Mono"`.
+  that isn't installed falls back to it (with a notice), and then by the bundled MesloLGS NF, so
+  Nerd Font / Powerline prompt icons (Oh My Zsh, Powerlevel10k, Starship) render with any font.
+  Default `"JetBrains Mono"`.
 - `ui.font_family`: `"system"` is SF Pro (`.SystemUIFont`); any other value is a family, falling
   back to SF Pro (with a notice) if it isn't found. Bundled fonts: see 5.10.
 - Key syntax follows GPUI keystrokes (`cmd-shift-d`, `ctrl-tab`, `alt-left`).

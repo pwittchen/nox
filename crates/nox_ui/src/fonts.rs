@@ -127,7 +127,7 @@ mod tests {
         config.ui.font_family = "Inter".into();
         cx.update(|cx| {
             ensure_loaded(cx, &config);
-            assert_eq!(loaded(cx), ["fira code", "hack", "inter", "jetbrains mono"]);
+            assert_eq!(loaded(cx), ["fira code", "hack", "inter", "jetbrains mono", "meslolgs nf"]);
             // The headless text system knows no font names, so both are reported as missing.
             let notices = crate::toast::messages(cx);
             assert!(notices.iter().any(|m| m.contains("“Fira Code” not found")), "{notices:?}");
@@ -141,7 +141,7 @@ mod tests {
         let config = crate::test_support::config();
         cx.update(|cx| {
             ensure_loaded(cx, &config);
-            assert_eq!(loaded(cx), ["jetbrains mono"]);
+            assert_eq!(loaded(cx), ["jetbrains mono", "meslolgs nf"]);
             let notices = crate::toast::messages(cx);
             assert!(notices.iter().all(|m| !m.contains("system font")), "{notices:?}");
         });
