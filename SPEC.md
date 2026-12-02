@@ -520,9 +520,11 @@ Two independent settings: the terminal font (`font.family`) and the interface fo
 - Any installed family can be used too, by name in `config.toml` or in the picker.
 - Settings → Font has two pickers: terminal (bundled fonts first, then installed monospace
   families) and interface (bundled fonts first, then all installed families). Each entry is
-  rendered in its own face; the choice applies live, like every other setting. The lists are
-  built when Settings first shows them and refreshed each time a picker opens (listing installed
-  fonts is slow, so never on every redraw).
+  rendered in its own face; the choice applies live, like every other setting. Installed fonts
+  are listed in the background when Settings opens and again each time a picker opens (listing
+  them is slow, so never on the main thread or per redraw); until the first listing finishes the
+  pickers show the bundled fonts. A picker renders only its visible rows, so only the fonts
+  scrolled into view are loaded, and it opens scrolled to the current choice.
 - A family that isn't found falls back to the default (JetBrains Mono / SF Pro) with a notice
   (see 5.7).
 

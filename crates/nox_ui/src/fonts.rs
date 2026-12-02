@@ -58,12 +58,18 @@ pub fn ensure_loaded(cx: &mut App, config: &Config) {
 }
 
 /// Families for the terminal font picker: bundled first, then installed monospace-looking ones.
+#[cfg(test)]
 pub fn terminal_font_choices(cx: &mut App) -> Vec<String> {
+    terminal_font_choices_from(cx.text_system().all_font_names())
+}
+
+/// [`terminal_font_choices`] from an already listed set of installed families (listing them is
+/// slow, so the Settings window does it off the main thread).
+#[must_use]
+pub fn terminal_font_choices_from(names: Vec<String>) -> Vec<String> {
     let mut v: Vec<String> = BUNDLED_TERMINAL_FONTS.iter().map(|(n, _)| n.to_string()).collect();
     v.extend(SYSTEM_TERMINAL_FONTS.iter().map(std::string::ToString::to_string));
-    let mut installed: Vec<String> = cx
-        .text_system()
-        .all_font_names()
+    let mut installed: Vec<String> = names
         .into_iter()
         .filter(|n| {
             let l = n.to_ascii_lowercase();
@@ -78,12 +84,17 @@ pub fn terminal_font_choices(cx: &mut App) -> Vec<String> {
 }
 
 /// Families for the interface font picker: system, bundled, then all installed.
+#[cfg(test)]
 pub fn ui_font_choices(cx: &mut App) -> Vec<String> {
+    ui_font_choices_from(cx.text_system().all_font_names())
+}
+
+/// [`ui_font_choices`] from an already listed set of installed families.
+#[must_use]
+pub fn ui_font_choices_from(names: Vec<String>) -> Vec<String> {
     let mut v: Vec<String> = vec!["system".into()];
     v.extend(BUNDLED_UI_FONTS.iter().map(|(n, _)| n.to_string()));
-    let mut installed: Vec<String> = cx
-        .text_system()
-        .all_font_names()
+    let mut installed: Vec<String> = names
         .into_iter()
         .filter(|n| !n.starts_with('.') && !v.iter().any(|x| x.eq_ignore_ascii_case(n)))
         .collect();

@@ -3,11 +3,12 @@
 //! elsewhere show up here immediately. A file that fails to parse disables the controls.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable, Global, KeyDownEvent,
-    SharedString, Subscription, TitlebarOptions, Window, WindowBounds, WindowHandle, WindowOptions, div,
-    point, prelude::*, px, size,
+    SharedString, Subscription, TitlebarOptions, UniformListScrollHandle, Window, WindowBounds, WindowHandle,
+    WindowOptions, div, point, prelude::*, px, size, uniform_list,
 };
 use nox_config::{Section, SettingKind, SettingMeta, toml_edit};
 
@@ -21,6 +22,9 @@ struct SettingsWindow(Option<WindowHandle<SettingsView>>);
 
 /// Width of dropdown buttons and their lists.
 const DROPDOWN_W: f32 = 240.;
+/// Height of a dropdown row, and the most a dropdown list shows before it scrolls.
+const CHOICE_ROW_H: f32 = 26.;
+const CHOICE_LIST_MAX_H: f32 = 252.;
 impl Global for SettingsWindow {}
 
 pub fn open_settings_window(cx: &mut App) {
@@ -55,10 +59,13 @@ pub struct SettingsView {
     expanded: Option<String>,
     /// The About page (bottom of the sidebar) instead of a config section.
     about: bool,
-    /// Dropdown choices that are expensive to list, built on first use and refreshed when a
-    /// dropdown opens. Never per render: every scroll-wheel event re-renders the view, and listing
-    /// the installed fonts takes CoreText tens of milliseconds (more with many fonts installed).
+    /// Dropdown choices that are expensive to list, never built per render: every scroll-wheel
+    /// event re-renders the view, and listing the installed fonts takes CoreText tens of
+    /// milliseconds. Installed fonts are listed off the main thread when the window opens and
+    /// again when a picker opens; until then the font pickers show the bundled fonts.
     choices: BTreeMap<&'static str, Vec<String>>,
+    /// The open dropdown's list (only its visible rows are rendered, so only those fonts load).
+    choice_scroll: UniformListScrollHandle,
     subs: Vec<Subscription>,
 }
 
@@ -113,6 +120,7 @@ impl SettingsView {
         subs.push(cx.observe_global::<ConfigError>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<Theme>(|_, cx| cx.notify()));
         let _ = window;
+        Self::list_installed_fonts(cx);
         Self {
             focus: cx.focus_handle(),
             section: Section::General,
@@ -123,8 +131,30 @@ impl SettingsView {
             expanded: None,
             about: false,
             choices: BTreeMap::new(),
+            choice_scroll: UniformListScrollHandle::new(),
             subs,
         }
+    }
+
+    /// List the installed fonts in the background and refresh the font pickers' choices.
+    fn list_installed_fonts(cx: &mut Context<Self>) {
+        let text_system = cx.text_system().clone();
+        let task = cx.background_spawn(async move {
+            let names = text_system.all_font_names();
+            (
+                crate::fonts::terminal_font_choices_from(names.clone()),
+                crate::fonts::ui_font_choices_from(names),
+            )
+        });
+        cx.spawn(async move |this, cx| {
+            let (terminal, ui) = task.await;
+            let _ = this.update(cx, |this, cx| {
+                this.choices.insert("font.family", terminal);
+                this.choices.insert("ui.font_family", ui);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Keep text inputs in sync with external edits (unless focused).
@@ -342,7 +372,7 @@ impl SettingsView {
             }
             SettingKind::Enum(opts) if key == "ui.theme" || opts.len() > 5 => self.choice_list(
                 key,
-                opts.iter().map(std::string::ToString::to_string).collect(),
+                Rc::new(opts.iter().map(std::string::ToString::to_string).collect()),
                 value,
                 disabled,
                 cx,
@@ -421,7 +451,7 @@ impl SettingsView {
                     .into_any_element()
             }
             SettingKind::String if Self::is_listed_choice(key) => {
-                let choices = self.listed_choices(key, cx);
+                let choices = self.listed_choices(key);
                 self.choice_list(key, choices, value, disabled, cx)
             }
             SettingKind::String | SettingKind::StringList => {
@@ -449,22 +479,25 @@ impl SettingsView {
         matches!(key, "font.family" | "ui.font_family" | "ui.theme")
     }
 
-    /// The cached choices of a listed-choice setting, listing them on first use.
-    fn listed_choices(&mut self, key: &'static str, cx: &mut Context<Self>) -> Vec<String> {
-        self.choices
-            .entry(key)
-            .or_insert_with(|| match key {
-                "font.family" => crate::fonts::terminal_font_choices(cx),
-                "ui.font_family" => crate::fonts::ui_font_choices(cx),
-                _ => nox_theme::available_theme_names(&nox_config::themes_dir()),
-            })
-            .clone()
+    /// The cached choices of a listed-choice setting. Fonts not listed yet (that runs in the
+    /// background) show only the bundled ones; themes are a cheap directory read.
+    fn listed_choices(&mut self, key: &'static str) -> Rc<Vec<String>> {
+        Rc::new(
+            self.choices
+                .entry(key)
+                .or_insert_with(|| match key {
+                    "font.family" => crate::fonts::terminal_font_choices_from(Vec::new()),
+                    "ui.font_family" => crate::fonts::ui_font_choices_from(Vec::new()),
+                    _ => nox_theme::available_theme_names(&nox_config::themes_dir()),
+                })
+                .clone(),
+        )
     }
 
     fn choice_list(
         &mut self,
         key: &'static str,
-        choices: Vec<String>,
+        choices: Rc<Vec<String>>,
         value: Option<toml::Value>,
         disabled: bool,
         cx: &mut Context<Self>,
@@ -509,9 +542,20 @@ impl SettingsView {
             .when(!disabled, |d| {
                 d.on_click(cx.listener(move |this, _, _, cx| {
                     let open = this.expanded.as_deref() != Some(key);
-                    // Pick up fonts / themes installed since the list was built.
-                    if open {
+                    // Pick up fonts / themes installed since the list was built: themes now,
+                    // fonts in the background (the current list stays until then).
+                    if open && key == "ui.theme" {
                         this.choices.remove(key);
+                    } else if open {
+                        Self::list_installed_fonts(cx);
+                    }
+                    if open {
+                        let cur = Settings::global(cx).config.clone();
+                        let cur = nox_config::get_value(&cur, key)
+                            .and_then(|v| v.as_str().map(str::to_string))
+                            .unwrap_or_default();
+                        let ix = this.choices.get(key).and_then(|c| c.iter().position(|c| *c == cur));
+                        this.choice_scroll.scroll_to_item(ix.unwrap_or(0), gpui::ScrollStrategy::Center);
                     }
                     // Show each font in its own face: register the bundled families first.
                     if open && key == "font.family" {
@@ -530,46 +574,58 @@ impl SettingsView {
         // The list floats over the form (it never pushes the layout) and stays inside the window.
         let list = expanded.then(|| {
             let selected = choices.iter().position(|c| *c == cur);
-            let rows = choices.into_iter().enumerate().map(|(i, c)| {
-                let on = Some(i) == selected;
-                let c2 = c.clone();
-                div()
-                    .id(SharedString::from(format!("choice-{key}-{i}")))
-                    .h(px(26.))
-                    .px(px(8.))
-                    .mx(px(4.))
-                    .rounded(px(5.))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .text_size(px(12.))
-                    .cursor_pointer()
-                    .when(on, |d| d.bg(theme.accent.opacity(0.18)))
-                    .hover(|s| s.bg(theme.text.opacity(0.07)))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if key == "font.family" || key == "ui.font_family" {
-                            crate::fonts::load_family(cx, &c2);
-                        }
-                        set_value(cx, key, c2.as_str());
-                        this.expanded = None;
-                        cx.notify();
-                    }))
-                    .child(div().w(px(12.)).flex_none().text_color(theme.accent).child(if on {
-                        "✓"
-                    } else {
-                        ""
-                    }))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.))
-                            .whitespace_nowrap()
-                            .overflow_hidden()
-                            .text_ellipsis()
-                            .when(is_font && c != "system", |d| d.font_family(SharedString::from(c.clone())))
-                            .child(c),
-                    )
+            let count = choices.len();
+            let rows = cx.processor(move |_, range: std::ops::Range<usize>, _, cx| {
+                range
+                    .map(|i| {
+                        let c = choices[i].clone();
+                        let on = Some(i) == selected;
+                        let c2 = c.clone();
+                        let row = div()
+                            .id(SharedString::from(format!("choice-{key}-{i}")))
+                            .w_full()
+                            .h(px(CHOICE_ROW_H))
+                            .px(px(8.))
+                            .rounded(px(5.))
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .text_size(px(12.))
+                            .cursor_pointer()
+                            .when(on, |d| d.bg(theme.accent.opacity(0.18)))
+                            .hover(|s| s.bg(theme.text.opacity(0.07)))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                if key == "font.family" || key == "ui.font_family" {
+                                    crate::fonts::load_family(cx, &c2);
+                                }
+                                set_value(cx, key, c2.as_str());
+                                this.expanded = None;
+                                cx.notify();
+                            }))
+                            .child(div().w(px(12.)).flex_none().text_color(theme.accent).child(if on {
+                                "✓"
+                            } else {
+                                ""
+                            }))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w(px(0.))
+                                    .whitespace_nowrap()
+                                    .overflow_hidden()
+                                    .text_ellipsis()
+                                    .when(is_font && c != "system", |d| {
+                                        d.font_family(SharedString::from(c.clone()))
+                                    })
+                                    .child(c),
+                            );
+                        // List items don't stretch to the list's width; the wrapper does.
+                        div().w_full().px(px(4.)).child(row)
+                    })
+                    .collect::<Vec<_>>()
             });
+            #[allow(clippy::cast_precision_loss)] // a few hundred rows at most
+            let list_h = (count as f32 * CHOICE_ROW_H).min(CHOICE_LIST_MAX_H);
             gpui::deferred(
                 gpui::anchored()
                     .anchor(gpui::Corner::TopLeft)
@@ -580,9 +636,7 @@ impl SettingsView {
                             .id(SharedString::from(format!("choices-{key}")))
                             .occlude()
                             .w(px(DROPDOWN_W))
-                            .max_h(px(260.))
                             .py(px(4.))
-                            .overflow_y_scroll()
                             .rounded(px(8.))
                             .border_1()
                             .border_color(theme.border)
@@ -593,7 +647,12 @@ impl SettingsView {
                                 this.expanded = None;
                                 cx.notify();
                             }))
-                            .children(rows),
+                            .child(
+                                uniform_list(SharedString::from(format!("choice-rows-{key}")), count, rows)
+                                    .track_scroll(self.choice_scroll.clone())
+                                    .w_full()
+                                    .h(px(list_h)),
+                            ),
                     ),
             )
             .with_priority(1)
