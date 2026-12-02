@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.12 — 2026-12-02
+
+- Check for missing fonts off the main thread (f4c4d70)
+- Keep font listing and loading off the Settings main thread (45f745b)
+
 ## 0.2.11 — 2026-12-02
 
 - Stop listing installed fonts on every Settings redraw (6f027f1)
