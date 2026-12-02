@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.11 — 2026-12-02
+
+- Stop listing installed fonts on every Settings redraw (6f027f1)
+- Fall back to MesloLGS NF for prompt icons in the terminal (aec1ac2)
+- Fix race in foreground_and_busy test (2268731)
+
 ## 0.2.10 — 2026-12-02
 
 - Mention OpenMono among the bundled fonts on the website (23b4943)
