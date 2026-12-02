@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::collections::HashSet;
 
-use gpui::{App, Global};
+use gpui::{App, AppContext as _, Global};
 use nox_config::Config;
 
 use crate::assets::{BUNDLED_TERMINAL_FONTS, BUNDLED_UI_FONTS, SYSTEM_TERMINAL_FONTS, font_files};
@@ -47,14 +47,34 @@ pub fn ensure_loaded(cx: &mut App, config: &Config) {
     if uf.as_ref() != crate::settings_state::SYSTEM_UI_FONT {
         load_family(cx, &uf);
     }
-    let names = cx.text_system().all_font_names();
-    let has = |f: &str| names.iter().any(|n| n.eq_ignore_ascii_case(f));
-    if !has(&tf.family) {
-        crate::toast::show(cx, format!("Font “{}” not found; using {DEFAULT_TERMINAL_FONT}.", tf.family));
+    // A registered bundled family is there for sure; anything else is looked up among the installed
+    // fonts. Listing them takes CoreText tens of milliseconds, so that runs off the main thread and
+    // the notice follows a moment later.
+    let loaded =
+        |f: &str| cx.try_global::<LoadedFonts>().is_some_and(|l| l.0.contains(&f.to_ascii_lowercase()));
+    let term = (!loaded(&tf.family)).then(|| tf.family.to_string());
+    let ui = (uf.as_ref() != crate::settings_state::SYSTEM_UI_FONT && !loaded(&uf)).then(|| uf.to_string());
+    if term.is_none() && ui.is_none() {
+        return;
     }
-    if uf.as_ref() != crate::settings_state::SYSTEM_UI_FONT && !has(&uf) {
-        crate::toast::show(cx, format!("Font “{uf}” not found; using the system font."));
-    }
+    let text_system = cx.text_system().clone();
+    let task = cx.background_spawn(async move {
+        let names = text_system.all_font_names();
+        let missing = |f: Option<String>| f.filter(|f| !names.iter().any(|n| n.eq_ignore_ascii_case(f)));
+        (missing(term), missing(ui))
+    });
+    cx.spawn(async move |cx| {
+        let (term, ui) = task.await;
+        let _ = cx.update(|cx| {
+            if let Some(f) = term {
+                crate::toast::show(cx, format!("Font “{f}” not found; using {DEFAULT_TERMINAL_FONT}."));
+            }
+            if let Some(f) = ui {
+                crate::toast::show(cx, format!("Font “{f}” not found; using the system font."));
+            }
+        });
+    })
+    .detach();
 }
 
 /// Families for the terminal font picker: bundled first, then installed monospace-looking ones.
@@ -139,10 +159,18 @@ mod tests {
         cx.update(|cx| {
             ensure_loaded(cx, &config);
             assert_eq!(loaded(cx), ["fira code", "hack", "inter", "jetbrains mono", "meslolgs nf"]);
-            // The headless text system knows no font names, so both are reported as missing.
+            // Registered bundled families are never looked up, so never reported.
+            assert!(crate::toast::messages(cx).is_empty());
+        });
+        config.font.family = "Comic Mono".into();
+        config.ui.font_family = "Comic Sans".into();
+        cx.update(|cx| ensure_loaded(cx, &config));
+        // The lookup runs in the background; the headless text system knows no installed fonts.
+        cx.run_until_parked();
+        cx.update(|cx| {
             let notices = crate::toast::messages(cx);
-            assert!(notices.iter().any(|m| m.contains("“Fira Code” not found")), "{notices:?}");
-            assert!(notices.iter().any(|m| m.contains("“Inter” not found")), "{notices:?}");
+            assert!(notices.iter().any(|m| m.contains("“Comic Mono” not found")), "{notices:?}");
+            assert!(notices.iter().any(|m| m.contains("“Comic Sans” not found")), "{notices:?}");
         });
     }
 
@@ -150,8 +178,9 @@ mod tests {
     fn system_ui_font_is_never_loaded_or_reported(cx: &mut TestAppContext) {
         crate::test_support::init(cx);
         let config = crate::test_support::config();
+        cx.update(|cx| ensure_loaded(cx, &config));
+        cx.run_until_parked();
         cx.update(|cx| {
-            ensure_loaded(cx, &config);
             assert_eq!(loaded(cx), ["jetbrains mono", "meslolgs nf"]);
             let notices = crate::toast::messages(cx);
             assert!(notices.iter().all(|m| !m.contains("system font")), "{notices:?}");
