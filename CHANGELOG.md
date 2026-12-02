@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.10 — 2026-12-01
+## 0.2.10 — 2026-12-02
 
 - Mention OpenMono among the bundled fonts on the website (23b4943)
 - Bundle OpenMono as a terminal font (da19d2a)
