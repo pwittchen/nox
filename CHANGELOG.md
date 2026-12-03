@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-03
+
+- Update pin-project-lite to 0.2.19 (4b8978c)
+- Show clipped tab titles in a hover hint (f5c3a23)
+
 ## 0.2.12 — 2026-12-02
 
 - Check for missing fonts off the main thread (f4c4d70)
