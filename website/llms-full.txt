@@ -124,6 +124,7 @@ show_git_branch = true
 [tabs]
 position = "top"             # "top" | "bottom" | "left"
 title = "auto"               # "auto" | "cwd" | "process"
+title_tooltip = false        # whole title below a truncated tab on hover
 icons = true                 # process icons
 sidebar_workspaces = "all"   # "active" | "all"
 sidebar_agents = true

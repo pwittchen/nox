@@ -317,6 +317,7 @@ fn from_table(root: &Table, notices: &mut Vec<Notice>) -> Config {
         s.int("sidebar_width", &mut t.sidebar_width);
         s.bool("show_index", &mut t.show_index);
         s.enumeration("title", &mut t.title);
+        s.bool("title_tooltip", &mut t.title_tooltip);
         s.bool("icons", &mut t.icons);
         s.enumeration("sidebar_workspaces", &mut t.sidebar_workspaces);
         s.bool("sidebar_agents", &mut t.sidebar_agents);

@@ -1,6 +1,8 @@
 //! Window chrome (SPEC §5.2–5.4): title bar, workspace chip, tab strip (top / bottom), the left
 //! sidebar, the pane card with the split layout and its dividers, and overlays.
 
+use std::collections::HashSet;
+
 use gpui::{
     AnyElement, AppContext as _, ClickEvent, Context, CursorStyle, Div, Hsla, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, SharedString, Stateful, Window, div, prelude::*, px, svg,
@@ -450,17 +452,24 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
                 .border_color(if active { theme.bg_elevated } else { theme.bg_sidebar })
         }));
 
+    // SPEC §5.2: with `tabs.title_tooltip`, a clipped title shows whole in a hint below the pill.
+    let hint = root.title_overflow.get(&tab_id).filter(|_| !renaming).cloned();
+    let hint_shown =
+        root.title_hint == Some((tab_id, true)) && hint.as_ref().is_some_and(|o| o.clipped().is_some());
+    let hint_above = Settings::global(cx).config.tabs.position == nox_config::TabsPosition::Bottom;
     let content: AnyElement = if renaming {
         let input = root.rename.as_ref().unwrap().input.clone();
         div().flex_1().min_w(px(0.)).child(input).into_any_element()
     } else {
         div()
+            .relative()
             .flex_1()
             .min_w(px(0.))
             .whitespace_nowrap()
             .overflow_hidden()
             .text_ellipsis()
-            .child(title)
+            .child(title.clone())
+            .children(hint.as_ref().map(|o| crate::util::overflow_probe(title.clone().into(), o.clone())))
             .into_any_element()
     };
 
@@ -483,6 +492,12 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
         .child(content)
         .when(zoomed, |d| {
             d.child(svg().path("icons/ui/maximize.svg").size(px(10.)).text_color(theme.text_muted))
+        })
+        .when(hint.is_some(), |d| {
+            d.on_hover(
+                cx.listener(move |root, hovered: &bool, _, cx| root.hover_tab_title(tab_id, *hovered, cx)),
+            )
+            .on_mouse_down(MouseButton::Left, cx.listener(|root, _, _, cx| root.hide_title_hint(cx)))
         })
         .on_click(cx.listener(move |root, ev: &ClickEvent, window, cx| {
             if ev.click_count() == 2 {
@@ -516,7 +531,9 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
         .min_w(px(120.))
         .max_w(px(260.))
         .h(px(28.))
+        .relative()
         .child(pill)
+        .when(hint_shown, |d| d.child(crate::util::label_hint(title, hint_above, &theme)))
         .drag_over::<DraggedTab>(move |s, d, _, cx| {
             if d.tab == tab_id {
                 return s;
@@ -634,6 +651,17 @@ fn render_tab_strip(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
     let w = root.ws.active;
     let active = root.ws.active().active_tab;
     let n = root.ws.active().tabs.len();
+    // Title measurements outlive a frame (the hint reads the last one); drop closed tabs'.
+    if Settings::global(cx).config.tabs.title_tooltip {
+        let ids: HashSet<TabId> = root.ws.active().tabs.iter().map(|t| t.id).collect();
+        root.title_overflow.retain(|id, _| ids.contains(id));
+        for id in ids {
+            root.title_overflow.entry(id).or_default();
+        }
+    } else {
+        root.title_overflow.clear();
+        root.title_hint = None;
+    }
     let pills: Vec<AnyElement> = (0..n).map(|i| tab_pill(root, w, i, i == active, cx)).collect();
     let handle = root.tab_strip.clone();
     let state = StripOverflow::of(&handle);
@@ -1319,6 +1347,42 @@ mod tests {
             assert!(r.rename.is_none());
             assert_eq!(r.active_tab().unwrap().custom_name.as_deref(), Some("renamed"));
         });
+    }
+
+    #[gpui::test]
+    fn clipped_tab_titles_get_a_hint(cx: &mut TestAppContext) {
+        let (root, cx) = root_with(cx, |c| c.tabs.title_tooltip = true);
+        populate(&root, cx);
+        root.update(cx, |r, cx| {
+            r.ws.list[0].tabs[0].custom_name = Some("a tab title much too long for a 260 px pill ".repeat(4));
+            r.ws.list[0].tabs[1].custom_name = Some("x".into());
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let ids = tab_ids(&root, cx, 0);
+        let hover = |cx: &mut VisualTestContext, sel: &'static str| {
+            let pill = bounds(cx, sel);
+            cx.simulate_mouse_move(pill.center(), None, Modifiers::none());
+            cx.executor().advance_clock(crate::root::TITLE_HINT_DELAY * 2);
+            cx.run_until_parked();
+        };
+        // The clipped title shows its hint once the delay has passed …
+        hover(cx, "tab-pill-0");
+        root.read_with(cx, |r, _| {
+            assert_eq!(r.title_hint, Some((ids[0], true)));
+            assert!(r.title_overflow[&ids[0]].clipped().is_some());
+        });
+        // … the short one doesn't (the hover is tracked, but nothing is clipped).
+        hover(cx, "tab-pill-1");
+        root.read_with(cx, |r, _| assert!(r.title_overflow[&ids[1]].clipped().is_none()));
+        // Turning the setting off drops the hint.
+        cx.update(|_, cx| {
+            let mut c = (*Settings::global(cx).config).clone();
+            c.tabs.title_tooltip = false;
+            crate::config_io::apply(cx, c, &[]);
+        });
+        redraw(&root, cx);
+        root.read_with(cx, |r, _| assert!(r.title_hint.is_none() && r.title_overflow.is_empty()));
     }
 
     #[gpui::test]

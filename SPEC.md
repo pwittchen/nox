@@ -331,7 +331,11 @@ Title bar (left to right):
   becomes active), and two small arrows `‹ ›` appear right after it: each click scrolls by about
   the strip's width, snapping to a tab edge; an arrow dims when there's nothing more on its side.
   They go away once all tabs fit. Hovering a pill shows its `×`
-  in place of the icon; middle-click closes. Drag to reorder (GPUI `on_drag` / `on_drop`): a
+  in place of the icon; middle-click closes. A title that doesn't fit its pill ends in `…`; with
+  `tabs.title_tooltip = true` (default `false`) hovering such a pill shows the whole title in a
+  small hint just below the pill, aligned with its left edge (above it when the tab bar is at
+  the bottom), after the usual tooltip delay; it goes away when the mouse leaves or presses the
+  pill, and doesn't show when the title fits. Drag to reorder (GPUI `on_drag` / `on_drop`): a
   dropped pill takes the place of the pill it's dropped on, and a 2 px `accent` edge on that
   pill marks the side it lands on; dropped on the empty space after the strip it goes last.
   Double-click to rename inline (`Enter` confirms, `Esc` cancels, an empty name restores the
@@ -1288,6 +1292,7 @@ sidebar_replaces_tabs = false # top/bottom mode: sidebar shown instead of the ta
 sidebar_width = 220          # left mode only
 show_index = true            # "1 ~" vs "~"
 title = "auto"               # "auto" (see 4.4) | "cwd" | "process"
+title_tooltip = false        # hovering a tab whose title doesn't fit shows it whole below the tab (5.2)
 icons = true                 # process icons in tabs and pane headers (see 4.6)
 sidebar_workspaces = "all"   # "active" | "all" (every workspace as a group, see 5.4)
 sidebar_agents = true        # running agents of all workspaces at the bottom of the sidebar

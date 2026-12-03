@@ -70,6 +70,9 @@ pub struct Rename {
     _sub: Subscription,
 }
 
+/// How long the mouse rests on a tab before its title hint shows (GPUI's tooltip delay).
+pub const TITLE_HINT_DELAY: Duration = Duration::from_millis(500);
+
 pub struct Root {
     pub ws: Workspaces,
     pub panes: HashMap<PaneId, Entity<Pane>>,
@@ -87,6 +90,12 @@ pub struct Root {
     pub tab_strip_revealed: Option<TabId>,
     /// Whether the last render showed the strip's arrows (they change its width).
     pub tab_strip_arrows: bool,
+    /// The tab-title hint (`tabs.title_tooltip`, SPEC §5.2): the hovered tab, and whether its
+    /// delay has passed.
+    pub title_hint: Option<(TabId, bool)>,
+    title_hint_task: Option<Task<()>>,
+    /// Whether each tab's title is clipped in the strip, as measured in the last frame.
+    pub title_overflow: HashMap<TabId, crate::util::Overflow>,
     pub focus_handle: FocusHandle,
     pub ipc: Option<crate::coop::IpcState>,
     pub attention: crate::attention::Attention,
@@ -166,6 +175,9 @@ impl Root {
             next_agent_cursor: vec![],
             font_override: None,
             window_active: true,
+            title_hint: None,
+            title_hint_task: None,
+            title_overflow: HashMap::new(),
             appearance,
             quitting: false,
             _subs: subs,
@@ -227,6 +239,32 @@ impl Root {
 
     pub fn workspace_status(&self, ws: &Workspace, cx: &App) -> TabStatus {
         nox_layout::aggregate_status(ws.tabs.iter().map(|t| self.tab_status(t, cx)))
+    }
+
+    /// The mouse entered (`hovered`) or left a tab pill: the title hint shows after the same
+    /// delay as tooltips, and goes away when the mouse leaves.
+    pub fn hover_tab_title(&mut self, tab: TabId, hovered: bool, cx: &mut Context<Self>) {
+        if hovered {
+            self.title_hint = Some((tab, false));
+            self.title_hint_task = Some(cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(TITLE_HINT_DELAY).await;
+                let _ = this.update(cx, |r, cx| {
+                    if r.title_hint == Some((tab, false)) {
+                        r.title_hint = Some((tab, true));
+                        cx.notify();
+                    }
+                });
+            }));
+        } else if self.title_hint.is_some_and(|(t, _)| t == tab) {
+            self.hide_title_hint(cx);
+        }
+    }
+
+    pub fn hide_title_hint(&mut self, cx: &mut Context<Self>) {
+        self.title_hint_task = None;
+        if self.title_hint.take().is_some_and(|(_, shown)| shown) {
+            cx.notify();
+        }
     }
 
     pub fn tab_title(&self, tab: &Tab, index: usize, cx: &App) -> String {

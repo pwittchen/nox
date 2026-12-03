@@ -265,6 +265,13 @@ fn build() -> Vec<SettingMeta> {
         ),
         m(
             Tabs,
+            "tabs.title_tooltip",
+            "Full title on hover",
+            "Show the whole title below a tab whose title doesn't fit (tab bar).",
+            Bool,
+        ),
+        m(
+            Tabs,
             "tabs.icons",
             "Process icons",
             "Icons for the running process in tabs and pane headers.",

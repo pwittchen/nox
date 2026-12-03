@@ -77,6 +77,7 @@ command_palette = ""
     assert_eq!(c.tabs.position, TabsPosition::Left);
     assert_eq!(c.tabs.sidebar_width, 300);
     assert!(c.tabs.show_index);
+    assert!(!c.tabs.title_tooltip);
     assert_eq!(c.terminal.osc52, Osc52::ReadWrite);
     assert_eq!(c.terminal.grapheme_width, GraphemeWidth::Legacy);
     assert_eq!(c.terminal.padding, [2, 4]);
