@@ -194,7 +194,7 @@ section.doc { padding: 0; margin-top: 72px; }
 .docs-table td:first-child { color: var(--text); }
 .docs-cli td:first-child { width: 48%; }
 .docs-cli td:first-child code { white-space: normal; border: 0; padding: 0; background: none; font-size: 13px; }
-.docs-cli .nw { white-space: nowrap; }
+.docs-cli .cmd-w { white-space: nowrap; }
 .docs-keys td:first-child { width: 42%; }
 .docs-keys td:nth-child(2) { white-space: nowrap; }
 .docs-keys td:last-child { font-size: 13px; }

@@ -75,7 +75,7 @@ document.querySelectorAll("pre[data-lang]").forEach((pre) => {
 document.querySelectorAll(".docs-cli td:first-child code").forEach((code) => {
   code.innerHTML = code.textContent
     .split(" ")
-    .map((w) => `<span class="nw">${esc(w)}</span>`)
+    .map((w) => `<span class="cmd-w">${esc(w)}</span>`)
     .join(" ");
 });
 
