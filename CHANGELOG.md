@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-04
+
+- Let the bundled app icon follow the macOS icon style (84025f7)
+
 ## 0.3.0 — 2026-12-03
 
 - Update pin-project-lite to 0.2.19 (4b8978c)
