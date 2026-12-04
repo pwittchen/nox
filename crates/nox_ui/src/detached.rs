@@ -241,7 +241,7 @@ impl Root {
             titlebar: Some(TitlebarOptions {
                 title: Some(title.into()),
                 appears_transparent: true,
-                traffic_light_position: Some(point(px(13.), px((TITLEBAR_SLIM_PX - 14.) / 2.))),
+                traffic_light_position: Some(crate::root::traffic_light_position(TITLEBAR_SLIM_PX)),
             }),
             window_background: WindowBackgroundAppearance::Opaque,
             window_min_size: Some(size(px(MIN_W), px(MIN_H))),

@@ -141,7 +141,7 @@ fn main() {
             titlebar: Some(TitlebarOptions {
                 title: Some("nox".into()),
                 appears_transparent: true,
-                traffic_light_position: Some(point(px(13.), px((titlebar_h - 14.) / 2.))),
+                traffic_light_position: Some(nox_ui::root::traffic_light_position(titlebar_h)),
             }),
             window_background: WindowBackgroundAppearance::Opaque,
             window_min_size: Some(size(px(420.), px(260.))),

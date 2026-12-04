@@ -32,6 +32,15 @@ pub const TITLEBAR_SLIM_PX: f32 = 28.0;
 pub const BOTTOM_BAR_PX: f32 = 34.0;
 pub const TRAFFIC_LIGHTS_PX: f32 = 78.0;
 
+/// Where GPUI puts the traffic lights in a title bar `titlebar_h` tall. GPUI places the top of
+/// the button frame, whose height depends on the SDK nox was linked against (16 pt before
+/// macOS 26, 14 pt after), so centre the real frame on the bar, where the icons and tabs are.
+#[must_use]
+pub fn traffic_light_position(titlebar_h: f32) -> gpui::Point<gpui::Pixels> {
+    let h = nox_mac::traffic_light_height().unwrap_or(14.);
+    gpui::point(gpui::px(13.), gpui::px(((titlebar_h - h) / 2.).max(0.)))
+}
+
 /// UI state that pane headers need to read.
 #[derive(Default)]
 pub struct UiFlags {

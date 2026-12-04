@@ -104,7 +104,9 @@ so they carry over unchanged.
 - One main window (a single tab can move to a window of its own, see 6.8). Native traffic lights
   in a transparent title bar
   (`TitlebarOptions { appears_transparent: true, traffic_light_position }`); nox draws its own
-  content (tabs, chip, buttons) in the title bar area, edge to edge.
+  content (tabs, chip, buttons) in the title bar area, edge to edge. The traffic lights are centred
+  vertically on the title bar, level with the tabs and buttons, whatever size AppKit gives their
+  frame (it depends on the SDK nox was built with).
 - Window size and position persisted and restored. Full screen (`⌃⌘F`) supported.
 - The window shows one **workspace** (see 4.7) at a time; every tab belongs to a workspace.
 
