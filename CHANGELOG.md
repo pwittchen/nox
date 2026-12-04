@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-04
+
+- Let a tab move to a window of its own (10e9922)
+- Link the docs page with a trailing slash (db8873a)
+- Fix CLI command formatting in the docs (9fe8d2b)
+- Add a documentation page to the website (0b0909d)
+
 ## 0.3.1 — 2026-12-04
 
 - Let the bundled app icon follow the macOS icon style (84025f7)
