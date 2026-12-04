@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — 2026-12-04
+
+- Ask AppKit for the traffic-light size only on the main thread (42d18da)
+- Inset the command palette rows evenly (311b833)
+- Drop the border from the single-workspace icon (ed7b13f)
+- Keep the traffic lights small and centred in every build (fd1f079)
+- Add the "Lights out" promo video (821e1ed)
+
 ## 0.4.0 — 2026-12-04
 
 - Let a tab move to a window of its own (10e9922)
