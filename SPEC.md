@@ -46,8 +46,9 @@ accessibility settings, notifications) goes through AppKit.
 - Font ligatures (the grid is drawn cell by cell).
 - Built-in AI: nox runs no model, has no chat, holds no API keys and sends nothing to any AI
   service. It hosts agents; it isn't one.
-- Multiple terminal windows (one window; work is organized in workspaces, tabs and panes; the Settings
-  window, see 5.9, is the only other window). See ROADMAP.
+- Multiple terminal windows (one main window; work is organized in workspaces, tabs and panes; a
+  tab can be moved to a window of its own, see 6.8, and the Settings window, see 5.9, is the only
+  other window). See ROADMAP.
 - Session restoration of running processes: shells start fresh, scrollback is not kept. What
   comes back is all workspaces with their layouts and working directories, and agent
   conversations through each agent's own resume feature (see 6.6).
@@ -100,7 +101,8 @@ so they carry over unchanged.
 ## 4. Core Concepts
 
 ### 4.1 Window
-- One window. Native traffic lights in a transparent title bar
+- One main window (a single tab can move to a window of its own, see 6.8). Native traffic lights
+  in a transparent title bar
   (`TitlebarOptions { appears_transparent: true, traffic_light_position }`); nox draws its own
   content (tabs, chip, buttons) in the title bar area, edge to edge.
 - Window size and position persisted and restored. Full screen (`⌃⌘F`) supported.
@@ -337,7 +339,8 @@ Title bar (left to right):
   the bottom), after the usual tooltip delay; it goes away when the mouse leaves or presses the
   pill, and doesn't show when the title fits. Drag to reorder (GPUI `on_drag` / `on_drop`): a
   dropped pill takes the place of the pill it's dropped on, and a 2 px `accent` edge on that
-  pill marks the side it lands on; dropped on the empty space after the strip it goes last.
+  pill marks the side it lands on; dropped on the empty space after the strip it goes last;
+  released outside the window it moves to a window of its own (6.8).
   Double-click to rename inline (`Enter` confirms, `Esc` cancels, an empty name restores the
   automatic title).
 - Empty space in the title bar drags the window: the bar's background, the gaps between and
@@ -432,8 +435,9 @@ keeps the toggle and the buttons.
 - Shown as real `NSMenu`s (`popUpMenuPositioningItem:atLocation:inView:` via `objc2`); the
   chosen item is dispatched back as a GPUI action. (GPUI's own drawn menus are not used, so they
   look and behave like every other Mac app.)
-- Tab: New Tab, Rename Tab…, Set Icon…, Duplicate Tab (same cwd), Move Left / Right, Move to
-  Workspace ▸ (the other workspaces, New Workspace…), Close Tab, Close Other Tabs.
+- Tab: New Tab, Rename Tab…, Set Icon…, Duplicate Tab (same cwd), Move to New Window (Bring Back
+  for a detached tab, see 6.8), Move Left / Right, Move to Workspace ▸ (the other workspaces, New
+  Workspace…), Close Tab, Close Other Tabs.
 - Pane (right-click in the terminal): Copy, Copy Last Output, Send Selection to… (see 7.12),
   Paste, Select All, Clear Buffer, Split Vertically, Split Horizontally, Maximize Pane, Rename
   Pane…, Close Pane. With a URL or path under the pointer: Open (asks first, see 7.7), Copy Link, Reveal in Finder.
@@ -446,8 +450,8 @@ keeps the toggle and the buttons.
 - Lists every command in 10 (keyboard shortcuts), plus `Switch Theme…`, `Switch Appearance…`,
   `Switch Tab…` (all tabs of all workspaces, filter by title/cwd/workspace), `Switch
   Workspace…`, `Rename Workspace…`, `Set Workspace Color…`, `New Agent in Worktree…`, `Install
-  Agent Hooks…`, `Copy MCP Setup Command`, `Install Command Line Tool…` and `Tabs Position: Top /
-  Bottom / Left`.
+  Agent Hooks…`, `Copy MCP Setup Command`, `Install Command Line Tool…`, `Move Tab to New Window`,
+  `Bring Tab Back` (6.8) and `Tabs Position: Top / Bottom / Left`.
 - Theme and appearance pickers live-preview the highlighted choice; `Esc` restores, `↵` applies
   and saves to config.
 - Every command is a GPUI action (`actions!` / `Action` derive), so the palette, the menu bar,
@@ -672,6 +676,44 @@ tabs and splits, and the agent sessions that were running in them.
   workspace (`workspaces.close_when_empty = true`; otherwise a new tab opens in its root) and
   switches to the most recently used one. Closing the last workspace follows
   `app.quit_when_last_tab_closed`.
+
+### 6.8 Tabs in their own window
+A tab can be moved out of the main window into a window of its own, and back.
+
+- **Detach**: drag a tab pill or sidebar row and release it outside the main window: a window
+  opens under the pointer (the pointer lands on its title bar). Also Move to New Window in the
+  tab context menu (5.5), and **Move Tab to New Window** in the palette and the Shell menu, which
+  open it offset from the main window. Detaching a tab that already has a window brings that
+  window to the front.
+- **Drag preview**: while a tab is dragged (to reorder, onto a workspace or out of the window),
+  the pointer carries a chip with its icon and title and, below it, a 220 px miniature of the
+  tab: its split layout with each pane's visible screen as small colored blocks (non-blank text
+  in its color, non-default backgrounds), captured when the drag starts, framed by a
+  `text-muted` outline. Past the main window's edge the preview moves to a small borderless,
+  transparent, click-through window that follows the pointer (anywhere on screen, over other
+  apps); it closes when the pointer comes back or the button is released.
+- **Nothing restarts**: the tab's panes, processes, scrollback and agents keep running; the tab
+  stays in its workspace with its index, name, status dot and place in the session.
+- **The tab's window**: a slim title bar (28 px, traffic lights, the tab's process icon and
+  title, and a bring-back button on the right) over the pane card, sized like the main window's
+  card. Its panes work as in the main window: typing, mouse, selection, find, pane headers,
+  splitting, closing, focus moves, resizing, maximizing and dividers (drag, double-click) all act
+  on this tab, laid out for this window. Tab, workspace and agent commands (New Tab, the palette,
+  Switch Tab / Workspace, New Agent Tab, Agents Panel, Next Agent, Rename Tab) bring the main
+  window to the front and run there; `⌘⇧W` closes this tab. Sheets (confirmations, renames,
+  pickers) open in the main window, which comes to the front. Its pane context menu items act in
+  this window.
+- **In the main window** the tab's pill / row is greyed and shows a bring-back button (`↩`).
+  Selecting the tab shows a placeholder instead of its panes: "This tab is in another window",
+  with **Show Window** (brings it to the front) and **Bring Back**. Pane commands of the main
+  window do nothing on it.
+- **Bring back**: the bring-back buttons, Bring Back in the tab context menu, **Bring Tab Back**
+  in the palette / Shell menu, or closing the tab's window (its close button never kills
+  anything). The tab returns to its place in its workspace and is selected.
+- Attention (4.2, 7.11): a detached tab is "looked at" while its window is the key window, so
+  its done / bell marks clear and notifications are skipped then, as for the visible tab.
+- Closing the tab (or its last pane, or its workspace) closes its window. Which tabs are
+  detached is not saved: after a restart every tab is back in the main window.
 
 ## 7. Terminal Behavior
 
@@ -1759,8 +1801,8 @@ in ROADMAP for removal.
 - GPUI upgrades: pinned version, upgrade in a dedicated PR, UI code isolated in `nox_ui`.
 - The chip left of the tabs in the reference screenshot is specified as the workspace chip
   (5.2), with Copy Path / Reveal in Finder kept in its menu.
-- Multiple windows and "move tab to new window" — v2? With workspaces, a natural model is one
-  workspace per window, optionally.
+- Multiple windows — v2? "Move tab to new window" exists (6.8); with workspaces, a natural model
+  for more is one workspace per window, optionally.
 - Agent state heuristics (titles, output activity) differ between agents and change between
   their versions; explicit reporting through hooks (7.12) is the reliable path, and the title
   table needs maintenance like the icon table.

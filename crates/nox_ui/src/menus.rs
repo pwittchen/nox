@@ -19,6 +19,8 @@ type Handler = Box<dyn FnOnce(&mut Root, &mut Window, &mut Context<Root>)>;
 struct MenuBuilder {
     items: Vec<MenuItem>,
     handlers: Vec<Handler>,
+    /// The window actions go to, when not the main one (a pane in a tab's own window).
+    target: Option<gpui::AnyWindowHandle>,
 }
 
 impl MenuBuilder {
@@ -40,7 +42,17 @@ impl MenuBuilder {
         self.items.push(it);
     }
     fn action(&mut self, title: impl Into<String>, action: impl gpui::Action + Clone) {
-        self.add(title, move |_, window, cx| window.dispatch_action(Box::new(action.clone()), cx));
+        let it = self.action_item(title, action);
+        self.items.push(it);
+    }
+    fn action_item(&mut self, title: impl Into<String>, action: impl gpui::Action + Clone) -> MenuItem {
+        let target = self.target;
+        self.item(title, move |_, window, cx| match target {
+            Some(h) => {
+                let _ = h.update(cx, |_, w, cx| w.dispatch_action(Box::new(action.clone()), cx));
+            }
+            None => window.dispatch_action(Box::new(action.clone()), cx),
+        })
     }
     fn sep(&mut self) {
         self.items.push(MenuItem::separator());
@@ -93,6 +105,11 @@ pub fn tab_context_menu(
         crate::features::set_icon_picker(root, Some(tab), None, window, cx);
     });
     m.add("Duplicate Tab", move |root, window, cx| root.duplicate_tab(ws_idx, tab, window, cx));
+    if root.is_detached(tab) {
+        m.add("Bring Back", move |root, window, cx| root.bring_back(tab, window, cx));
+    } else {
+        m.add("Move to New Window", move |root, window, cx| root.detach_tab(tab, None, window, cx));
+    }
     m.sep();
     m.add("Move Left", move |root, _, cx| {
         if let Some(i) = root.ws.list[ws_idx].tab_index(tab) {
@@ -144,7 +161,7 @@ pub fn pane_context_menu(root: &mut Root, pane: PaneId, window: &mut Window, cx:
             .is_some_and(|s| s.term().lock().selection.as_ref().is_some_and(|s| !s.is_empty()));
         (sel, p.hovered_link.clone(), p.is_agent(), !p.claims.is_empty(), p.resume_on_restore)
     };
-    let mut m = MenuBuilder::default();
+    let mut m = MenuBuilder { target: root.pane_window(pane), ..MenuBuilder::default() };
     if let Some(link) = link {
         match link.target {
             crate::pane::LinkTarget::Url(u) => {
@@ -169,7 +186,7 @@ pub fn pane_context_menu(root: &mut Root, pane: PaneId, window: &mut Window, cx:
         }
         m.sep();
     }
-    let copy = m.item("Copy", |_, window, cx| window.dispatch_action(Box::new(Copy), cx));
+    let copy = m.action_item("Copy", Copy);
     m.items.push(if has_selection { copy } else { copy.disabled() });
     m.action("Copy Last Output", CopyLastOutput);
     m.action("Send Selection to…", SendSelectionTo);
@@ -387,6 +404,7 @@ mod tests {
                 "Rename Tab…",
                 "Set Icon…",
                 "Duplicate Tab",
+                "Move to New Window",
                 "-",
                 "Move Left",
                 "Move Right",

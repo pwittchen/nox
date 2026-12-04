@@ -332,6 +332,66 @@ pub unsafe fn start_window_drag(ns_view: *mut c_void) {
     }
 }
 
+/// Turns the window hosting `ns_view` into a borderless, transparent, pass-through overlay, and
+/// shows it:
+/// mouse events go to whatever is below it (the drag that it follows keeps going to the window
+/// it started in).
+///
+/// # Safety
+/// `ns_view` must be a valid `NSView` pointer (or null); call on the main thread.
+pub unsafe fn make_overlay_window(ns_view: *mut c_void) {
+    const NS_WINDOW_STYLE_MASK_NONACTIVATING_PANEL: u64 = 1 << 7;
+    if ns_view.is_null() {
+        return;
+    }
+    unsafe {
+        let window: *mut AnyObject = msg_send![ns_view.cast::<AnyObject>(), window];
+        if window.is_null() {
+            return;
+        }
+        let _: () = msg_send![window, setIgnoresMouseEvents: true];
+        // GPUI gives even a title-less window a (hidden) title bar, whose frame AppKit draws
+        // as a white rounded panel: make it borderless (keeping the non-activating panel bit)
+        // and clear, so only the content shows. The content draws its own shadow.
+        let _: () = msg_send![window, setStyleMask: NS_WINDOW_STYLE_MASK_NONACTIVATING_PANEL];
+        let _: () = msg_send![window, setOpaque: false];
+        let _: () = msg_send![window, setHasShadow: false];
+        if let Some(color_cls) = class("NSColor") {
+            let clear: *mut AnyObject = msg_send![color_cls, clearColor];
+            let _: () = msg_send![window, setBackgroundColor: clear];
+        }
+        let _: () = msg_send![window, orderFrontRegardless];
+    }
+}
+
+/// Moves the window hosting `ns_view` so its top-left corner is at `(x, y)`: points in GPUI's
+/// global coordinates (origin at the primary screen's top-left, y down).
+///
+/// # Safety
+/// `ns_view` must be a valid `NSView` pointer (or null); call on the main thread.
+pub unsafe fn move_window_top_left(ns_view: *mut c_void, x: f64, y: f64) {
+    if ns_view.is_null() {
+        return;
+    }
+    let Some(screen_cls) = class("NSScreen") else { return };
+    unsafe {
+        let window: *mut AnyObject = msg_send![ns_view.cast::<AnyObject>(), window];
+        if window.is_null() {
+            return;
+        }
+        // AppKit's screen coordinates start at the primary screen's bottom-left, y up.
+        let screens: *mut AnyObject = msg_send![screen_cls, screens];
+        let count: usize = msg_send![screens, count];
+        if count == 0 {
+            return;
+        }
+        let primary: *mut AnyObject = msg_send![screens, objectAtIndex: 0usize];
+        let frame: objc2_foundation::NSRect = msg_send![primary, frame];
+        let p = objc2_foundation::NSPoint::new(x, frame.size.height - y);
+        let _: () = msg_send![window, setFrameTopLeftPoint: p];
+    }
+}
+
 // ---- attention chime -------------------------------------------------------------------------
 
 struct SoundPtr(*mut AnyObject);

@@ -297,15 +297,9 @@ impl Pane {
             shake: None,
             tasks: vec![],
         };
-        cx.on_focus(&focus_handle, window, |this: &mut Self, _, cx| {
-            this.blink_epoch = Instant::now();
-            this.schedule_blink(cx);
-            this.refresh_info(cx);
-            cx.emit(PaneEvent::Focused);
-            cx.notify();
-        })
-        .detach();
-        cx.on_blur(&focus_handle, window, |_: &mut Self, _, cx| cx.notify()).detach();
+        for sub in Self::watch_focus(&focus_handle, window, cx) {
+            sub.detach();
+        }
         // Live config: terminal options of the running session follow `config.toml`.
         cx.observe_global::<Settings>(|this: &mut Self, cx| {
             let cfg = Settings::global(cx).config.clone();
@@ -2195,6 +2189,27 @@ impl EntityInputHandler for Pane {
         _: &mut Context<Self>,
     ) -> Option<usize> {
         None
+    }
+}
+
+impl Pane {
+    /// Focus listeners are per window: this registers the pane's in `window`. A pane shown in a
+    /// tab's own window (SPEC §6.8) needs them there too, or focusing it there goes unnoticed.
+    pub fn watch_focus(
+        focus_handle: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> [gpui::Subscription; 2] {
+        [
+            cx.on_focus(focus_handle, window, |this: &mut Self, _, cx| {
+                this.blink_epoch = Instant::now();
+                this.schedule_blink(cx);
+                this.refresh_info(cx);
+                cx.emit(PaneEvent::Focused);
+                cx.notify();
+            }),
+            cx.on_blur(focus_handle, window, |_: &mut Self, _, cx| cx.notify()),
+        ]
     }
 }
 

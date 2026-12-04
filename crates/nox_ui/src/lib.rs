@@ -28,6 +28,7 @@ pub mod attention;
 pub mod chrome;
 pub mod config_io;
 pub mod coop;
+pub mod detached;
 pub mod dialog;
 pub mod features;
 pub mod fonts;

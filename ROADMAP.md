@@ -29,7 +29,8 @@
 
 ## Later
 
-- Multiple windows (one workspace per window), "move tab to new window".
+- Multiple windows (one workspace per window); a single tab can already move to its own window.
+- Detached tabs: remember them across restarts.
 - A `nox` terminfo entry.
 - tmux control mode, SSH profiles, broadcast input.
 - Inline images (Sixel, Kitty graphics, iTerm `imgcat`).

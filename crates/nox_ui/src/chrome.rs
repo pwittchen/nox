@@ -11,11 +11,12 @@ use nox_layout::{PaneId, Rect, SplitDirection, TabId, TabStatus};
 
 use crate::actions::ROOT;
 use crate::icons::icon_element;
-use crate::root::{Root, px_rect};
+use crate::root::Root;
 use crate::settings_state::Settings;
 use crate::theme::Theme;
 
-/// Dragged tab payload (reorder within the strip, move onto a workspace).
+/// Dragged tab payload (reorder within the strip, move onto a workspace, out of the window). What
+/// it shows under the pointer is a [`crate::detached::TabDragPreview`].
 #[derive(Clone)]
 pub struct DraggedTab {
     pub ws: usize,
@@ -23,22 +24,6 @@ pub struct DraggedTab {
     pub index: usize,
     pub tab: TabId,
     pub label: SharedString,
-}
-
-impl Render for DraggedTab {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::global(cx);
-        div()
-            .px(px(10.))
-            .py(px(4.))
-            .rounded(px(6.))
-            .bg(theme.bg_elevated)
-            .border_1()
-            .border_color(theme.border)
-            .text_size(px(12.))
-            .text_color(theme.text)
-            .child(self.label.clone())
-    }
 }
 
 /// Dragged workspace payload (reorder in the sidebar).
@@ -97,7 +82,8 @@ pub fn status_dot(theme: &Theme, status: TabStatus) -> Option<Hsla> {
     crate::pane::status_color(theme, status)
 }
 
-fn icon_button(id: impl Into<SharedString>, icon: &'static str, theme: &Theme) -> Stateful<Div> {
+#[must_use]
+pub fn icon_button(id: impl Into<SharedString>, icon: &'static str, theme: &Theme) -> Stateful<Div> {
     div()
         .id(id.into())
         .size(px(24.))
@@ -151,8 +137,11 @@ pub fn render_root(root: &mut Root, window: &mut Window, cx: &mut Context<Root>)
         .font_family(settings.ui_font.clone())
         .text_size(px(13.))
         .on_mouse_move(cx.listener(on_root_mouse_move))
+        .on_drag_move::<DraggedTab>(|ev: &gpui::DragMoveEvent<DraggedTab>, window, cx| {
+            crate::detached::drag_moved(ev.event.position, window, cx);
+        })
         .on_mouse_up(MouseButton::Left, cx.listener(on_root_mouse_up))
-        .on_mouse_up_out(MouseButton::Left, cx.listener(on_root_mouse_up));
+        .on_mouse_up_out(MouseButton::Left, cx.listener(on_root_mouse_up_out));
     el = crate::root_actions::register(el, cx);
     el.child(titlebar)
         .child(
@@ -197,7 +186,22 @@ fn on_root_mouse_move(root: &mut Root, ev: &MouseMoveEvent, window: &mut Window,
     }
 }
 
+/// A release outside the window: a tab dragged there moves to a window of its own, opened under
+/// the pointer (SPEC §6.8).
+fn on_root_mouse_up_out(root: &mut Root, ev: &MouseUpEvent, window: &mut Window, cx: &mut Context<Root>) {
+    let dragged = crate::detached::take_drag(cx);
+    on_root_mouse_up(root, ev, window, cx);
+    if let Some(tab) = dragged
+        && cx.has_active_drag()
+    {
+        let at = window.bounds().origin + ev.position;
+        cx.stop_active_drag(window);
+        root.detach_tab(tab, Some(at), window, cx);
+    }
+}
+
 fn on_root_mouse_up(root: &mut Root, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Root>) {
+    crate::detached::take_drag(cx);
     if root.drag_divider.take().is_some() {
         root.session_changed(cx);
         cx.notify();
@@ -410,6 +414,8 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
     };
     let renaming = matches!(&root.rename, Some(r) if matches!(r.target, crate::root::RenameTarget::Tab(t) if t == tab_id));
     let zoomed = tab.maximized.is_some();
+    let detached = root.detached.contains_key(&tab_id);
+    let (drag_layout, drag_icon) = (crate::detached::preview_layout(root, tab), icon.clone());
     let group = SharedString::from(format!("tab-{tab_id}"));
     let label: SharedString = title.clone().into();
 
@@ -493,6 +499,7 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
         .when(zoomed, |d| {
             d.child(svg().path("icons/ui/maximize.svg").size(px(10.)).text_color(theme.text_muted))
         })
+        .when(detached, |d| d.opacity(0.55).child(crate::detached::bring_back_button(tab_id, &theme, cx)))
         .when(hint.is_some(), |d| {
             d.on_hover(
                 cx.listener(move |root, hovered: &bool, _, cx| root.hover_tab_title(tab_id, *hovered, cx)),
@@ -521,7 +528,19 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
                 crate::menus::tab_context_menu(root, ws_idx, tab_id, window, cx);
             }),
         )
-        .on_drag(DraggedTab { ws: ws_idx, index, tab: tab_id, label }, |d, _, _, cx| cx.new(|_| d.clone()));
+        .on_drag(DraggedTab { ws: ws_idx, index, tab: tab_id, label }, move |d, grab, window, cx| {
+            let vp = window.viewport_size();
+            let aspect = f32::from(vp.height) / f32::from(vp.width).max(1.);
+            let (label, icon) = (d.label.clone(), drag_icon.clone());
+            let preview =
+                cx.new(|cx| crate::detached::TabDragPreview::new(label, icon, &drag_layout, aspect, cx));
+            crate::detached::note_drag(Some(crate::detached::TabDrag {
+                tab: d.tab,
+                preview: preview.clone(),
+                grab,
+            }));
+            preview
+        });
     // The drop target wraps the pill, so its marker sits at the pill's edge.
     div()
         .id(SharedString::from(format!("tab-drop-{tab_id}")))
@@ -767,6 +786,8 @@ fn sidebar_row(root: &Root, ws_idx: usize, index: usize, inset: bool, cx: &mut C
         (!parts.is_empty()).then(|| parts.join("  "))
     };
     let renaming = matches!(&root.rename, Some(r) if matches!(r.target, crate::root::RenameTarget::Tab(t) if t == tab_id));
+    let detached = root.detached.contains_key(&tab_id);
+    let (drag_layout, drag_icon) = (crate::detached::preview_layout(root, tab), icon.clone());
     let label: SharedString = title.clone().into();
     let content: AnyElement = if renaming {
         root.rename.as_ref().unwrap().input.clone().into_any_element()
@@ -800,6 +821,7 @@ fn sidebar_row(root: &Root, ws_idx: usize, index: usize, inset: bool, cx: &mut C
                 .text_ellipsis()
                 .child(s)
         })))
+        .when(detached, |d| d.opacity(0.55).child(crate::detached::bring_back_button(tab_id, &theme, cx)))
         .children(dot.map(|c| div().mt(px(5.)).size(px(7.)).rounded_full().bg(c).flex_none()))
         .on_click(cx.listener(move |root, ev: &ClickEvent, window, cx| {
             if ws_idx != root.ws.active {
@@ -818,7 +840,19 @@ fn sidebar_row(root: &Root, ws_idx: usize, index: usize, inset: bool, cx: &mut C
                 crate::menus::tab_context_menu(root, ws_idx, tab_id, window, cx);
             }),
         )
-        .on_drag(DraggedTab { ws: ws_idx, index, tab: tab_id, label }, |d, _, _, cx| cx.new(|_| d.clone()));
+        .on_drag(DraggedTab { ws: ws_idx, index, tab: tab_id, label }, move |d, grab, window, cx| {
+            let vp = window.viewport_size();
+            let aspect = f32::from(vp.height) / f32::from(vp.width).max(1.);
+            let (label, icon) = (d.label.clone(), drag_icon.clone());
+            let preview =
+                cx.new(|cx| crate::detached::TabDragPreview::new(label, icon, &drag_layout, aspect, cx));
+            crate::detached::note_drag(Some(crate::detached::TabDrag {
+                tab: d.tab,
+                preview: preview.clone(),
+                grab,
+            }));
+            preview
+        });
     div()
         .id(SharedString::from(format!("side-drop-{tab_id}")))
         .when(inset, |d| d.mx(px(6.)))
@@ -932,7 +966,10 @@ fn sidebar_ws_header(root: &Root, ws_idx: usize, groups: bool, cx: &mut Context<
             MouseButton::Right,
             cx.listener(|root, _, window, cx| crate::menus::workspace_menu(root, window, cx)),
         )
-        .on_drag(DraggedWorkspace { ws: ws_idx, label, swatch }, |d, _, _, cx| cx.new(|_| d.clone()))
+        .on_drag(DraggedWorkspace { ws: ws_idx, label, swatch }, |d, _, _, cx| {
+            crate::detached::note_drag(None);
+            cx.new(|_| d.clone())
+        })
         .drag_over::<DraggedTab>(move |s, d, _, cx| {
             if d.ws == ws_idx { s } else { s.bg(Theme::global(cx).accent.opacity(0.12)) }
         })
@@ -1162,89 +1199,79 @@ fn render_sidebar(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
 
 // ---- pane card & split layout ----------------------------------------------------------------
 
-fn render_card(root: &mut Root, window: &mut Window, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
-    let area = root.layout_area(window, cx);
-    // The card's content box starts at (area.x, area.y); children are placed relative to it.
-    let origin = (area.x, area.y);
-    let rel = |r: Rect| Rect::new(r.x - origin.0, r.y - origin.1, r.w, r.h);
+/// The panes of `tab` laid out in `area`, plus the divider lines (`accent` while `dragging`),
+/// placed relative to the card's content box at `area`'s origin. Also returns each divider with
+/// its hit area (same coordinates), for the caller to make draggable.
+#[must_use]
+pub fn layout_children(
+    root: &Root,
+    tab: &nox_layout::Tab,
+    area: Rect,
+    dragging: Option<&nox_layout::SplitPath>,
+    theme: &Theme,
+) -> (Vec<AnyElement>, Vec<(nox_layout::Divider, Rect)>) {
+    let rel = |r: Rect| Rect::new(r.x - area.x, r.y - area.y, r.w, r.h);
     let mut children: Vec<AnyElement> = Vec::new();
-    let ws_idx = root.ws.active;
-    if let Some(tab) = root.ws.list[ws_idx].active().cloned() {
-        for (pane, r) in tab.visible_rects(area, crate::root::DIVIDER_PX) {
-            let rr = rel(r);
-            let el: AnyElement = match root.panes.get(&pane) {
-                Some(p) => p.clone().into_any_element(),
-                None => div().size_full().bg(theme.bg).into_any_element(),
-            };
+    for (pane, r) in tab.visible_rects(area, crate::root::DIVIDER_PX) {
+        let rr = rel(r);
+        let el: AnyElement = match root.panes.get(&pane) {
+            Some(p) => p.clone().into_any_element(),
+            None => div().size_full().bg(theme.bg).into_any_element(),
+        };
+        children.push(
+            div()
+                .absolute()
+                .left(px(rr.x))
+                .top(px(rr.y))
+                .w(px(rr.w))
+                .h(px(rr.h))
+                .overflow_hidden()
+                .child(el)
+                .into_any_element(),
+        );
+    }
+    let mut hits = Vec::new();
+    if tab.maximized.is_none() {
+        for d in tab.layout.dividers(area, crate::root::DIVIDER_PX) {
+            let line = rel(d.rect);
+            let on = dragging == Some(&d.path);
             children.push(
                 div()
                     .absolute()
-                    .left(px(rr.x))
-                    .top(px(rr.y))
-                    .w(px(rr.w))
-                    .h(px(rr.h))
-                    .overflow_hidden()
-                    .child(el)
+                    .left(px(line.x))
+                    .top(px(line.y))
+                    .w(px(line.w))
+                    .h(px(line.h))
+                    .bg(if on { theme.accent } else { theme.border })
                     .into_any_element(),
             );
-        }
-        if tab.maximized.is_none() {
-            for d in tab.layout.dividers(area, crate::root::DIVIDER_PX) {
-                let line = rel(d.rect);
-                let hit = rel(d.hit_rect(crate::root::DIVIDER_HIT_PX));
-                let dragging = root.drag_divider.as_ref() == Some(&d.path);
-                let vertical = d.dir == SplitDirection::Vertical;
-                let path = d.path.clone();
-                let path2 = d.path.clone();
-                children.push(
-                    div()
-                        .absolute()
-                        .left(px(line.x))
-                        .top(px(line.y))
-                        .w(px(line.w))
-                        .h(px(line.h))
-                        .bg(if dragging { theme.accent } else { theme.border })
-                        .into_any_element(),
-                );
-                children.push(
-                    div()
-                        .id(SharedString::from(format!("divider-{:?}", d.path.0)))
-                        .absolute()
-                        .left(px(hit.x))
-                        .top(px(hit.y))
-                        .w(px(hit.w))
-                        .h(px(hit.h))
-                        .cursor(if vertical {
-                            CursorStyle::ResizeLeftRight
-                        } else {
-                            CursorStyle::ResizeUpDown
-                        })
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(move |root, ev: &MouseDownEvent, window, cx| {
-                                cx.stop_propagation();
-                                if ev.click_count == 2 {
-                                    let area = root.layout_area(window, cx);
-                                    let min = root.min_pane(window, cx);
-                                    if let Some(tab) = root.ws.active_mut().active_mut() {
-                                        tab.layout.equalize_at(&path2);
-                                        tab.layout.clamp_to_min_sizes(area, crate::root::DIVIDER_PX, min);
-                                    }
-                                    root.session_changed(cx);
-                                } else {
-                                    root.drag_divider = Some(path.clone());
-                                }
-                                cx.notify();
-                            }),
-                        )
-                        .into_any_element(),
-                );
-            }
+            let hit = rel(d.hit_rect(crate::root::DIVIDER_HIT_PX));
+            hits.push((d, hit));
         }
     }
-    let _ = px_rect;
-    let _: Option<PaneId> = None;
+    (children, hits)
+}
+
+/// The invisible, draggable strip over a divider (its `hit` rect from [`layout_children`]).
+#[must_use]
+pub fn divider_hit(d: &nox_layout::Divider, hit: Rect) -> Stateful<Div> {
+    div()
+        .id(SharedString::from(format!("divider-{:?}", d.path.0)))
+        .absolute()
+        .left(px(hit.x))
+        .top(px(hit.y))
+        .w(px(hit.w))
+        .h(px(hit.h))
+        .cursor(if d.dir == SplitDirection::Vertical {
+            CursorStyle::ResizeLeftRight
+        } else {
+            CursorStyle::ResizeUpDown
+        })
+}
+
+/// The pane card: a rounded, bordered box for the pane layout.
+#[must_use]
+pub fn card(theme: &Theme) -> Div {
     div()
         .flex_1()
         .min_h(px(0.))
@@ -1254,8 +1281,45 @@ fn render_card(root: &mut Root, window: &mut Window, cx: &mut Context<Root>) -> 
         .border_color(theme.border)
         .bg(theme.bg)
         .overflow_hidden()
-        .children(children)
-        .into_any_element()
+}
+
+fn render_card(root: &mut Root, window: &mut Window, cx: &mut Context<Root>) -> AnyElement {
+    let theme = Theme::global(cx).clone();
+    let area = root.layout_area(window, cx);
+    let ws_idx = root.ws.active;
+    let Some(tab) = root.ws.list[ws_idx].active().cloned() else {
+        return card(&theme).into_any_element();
+    };
+    if root.detached.contains_key(&tab.id) {
+        return card(&theme).child(crate::detached::placeholder(tab.id, &theme, cx)).into_any_element();
+    }
+    let (mut children, hits) = layout_children(root, &tab, area, root.drag_divider.as_ref(), &theme);
+    for (d, hit) in hits {
+        let path = d.path.clone();
+        children.push(
+            divider_hit(&d, hit)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |root, ev: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        if ev.click_count == 2 {
+                            let area = root.layout_area(window, cx);
+                            let min = root.min_pane(window, cx);
+                            if let Some(tab) = root.ws.active_mut().active_mut() {
+                                tab.layout.equalize_at(&path);
+                                tab.layout.clamp_to_min_sizes(area, crate::root::DIVIDER_PX, min);
+                            }
+                            root.session_changed(cx);
+                        } else {
+                            root.drag_divider = Some(path.clone());
+                        }
+                        cx.notify();
+                    }),
+                )
+                .into_any_element(),
+        );
+    }
+    card(&theme).children(children).into_any_element()
 }
 
 #[cfg(test)]
@@ -1672,11 +1736,8 @@ mod tests {
     }
 
     #[gpui::test]
-    fn dragged_tab_preview(cx: &mut TestAppContext) {
+    fn dragged_workspace_preview(cx: &mut TestAppContext) {
         crate::test_support::init(cx);
-        let (d, cx) =
-            cx.add_window_view(|_, _| DraggedTab { ws: 0, index: 0, tab: TabId(1), label: "zsh".into() });
-        d.read_with(cx, |d, _| assert_eq!(d.label.as_ref(), "zsh"));
         let swatch = cx.read(|cx| Theme::global(cx).accent);
         let (w, cx) = cx.add_window_view(|_, _| DraggedWorkspace { ws: 0, label: "nox".into(), swatch });
         w.read_with(cx, |w, _| assert_eq!(w.label.as_ref(), "nox"));

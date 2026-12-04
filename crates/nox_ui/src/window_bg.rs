@@ -53,6 +53,33 @@ pub fn start_move(window: &Window) {
     }
 }
 
+/// The window's content `NSView`, kept to change the window outside GPUI updates: `AppKit`
+/// reports a move or resize back to GPUI synchronously, and GPUI can't take it while the window
+/// is being updated. Valid until the window closes.
+#[derive(Clone, Copy)]
+pub struct NativeView(*mut c_void);
+
+impl NativeView {
+    #[must_use]
+    pub fn of(window: &Window) -> Option<Self> {
+        ns_view(window).map(Self)
+    }
+
+    /// Makes the window a borderless, click-through overlay (see
+    /// [`nox_mac::make_overlay_window`]).
+    pub fn make_overlay(self) {
+        unsafe { nox_mac::make_overlay_window(self.0) };
+    }
+
+    /// Moves the window's top-left corner to `to` (GPUI global coordinates). GPUI 0.2.2 can't
+    /// move a window after opening it.
+    pub fn move_to(self, to: gpui::Point<gpui::Pixels>) {
+        unsafe {
+            nox_mac::move_window_top_left(self.0, f64::from(f32::from(to.x)), f64::from(f32::from(to.y)));
+        }
+    }
+}
+
 #[cfg(test)]
 pub mod tests {
     use std::cell::Cell;

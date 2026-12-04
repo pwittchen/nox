@@ -322,6 +322,8 @@ impl Root {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A drop stops the mouse-up before the root sees it: forget the drag here.
+        crate::detached::take_drag(cx);
         if ws_idx >= self.ws.len() {
             return;
         }

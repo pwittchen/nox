@@ -191,7 +191,8 @@
           <li><kbd>⌘T</kbd> opens a tab after the current one, <kbd>⌘⇧W</kbd> closes it. <kbd>⌘1</kbd>…<kbd>⌘8</kbd> go to a tab, <kbd>⌘9</kbd> to the last one; <kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd> (or <kbd>⌃⇧⇥</kbd> / <kbd>⌃⇥</kbd>) cycle.</li>
           <li><kbd>⌘⇧←</kbd> / <kbd>⌘⇧→</kbd> move the tab. Drag a tab onto another workspace in the sidebar, or use <strong>Move to Workspace</strong> in its context menu.</li>
           <li><strong>Rename</strong> with a double-click, <kbd>⌘⇧I</kbd> or the context menu. An empty name brings the automatic title back. Names survive moves and restarts.</li>
-          <li>Right-click a tab for New Tab, Rename, Set Icon…, Duplicate Tab, Move, Close Tab and Close Other Tabs.</li>
+          <li>Right-click a tab for New Tab, Rename, Set Icon…, Duplicate Tab, Move to New Window, Move, Close Tab and Close Other Tabs.</li>
+          <li>Drag a tab out of the window to give it a window of its own; its panes keep running. The main window greys it out; its <strong>↩</strong> button, <strong>Bring Back</strong> or closing that window puts it back.</li>
           <li>Titles that don't fit can show in full on hover (<code>tabs.title_tooltip = true</code>).</li>
         </ul>
       </section>
@@ -851,7 +852,7 @@ next_agent = ""                   # unbind: ⌘J goes to the program
         <h2><a class="anchor" href="#limits">Limits</a></h2>
         <ul class="docs-list">
           <li>macOS 13+ on Apple Silicon only; Intel Macs, Linux and Windows aren't built or tested.</li>
-          <li>One window; organize work with workspaces, tabs and panes.</li>
+          <li>One main window; organize work with workspaces, tabs and panes (a single tab can move to its own window).</li>
           <li>Not supported: plugins, tmux control mode, inline images (Sixel, Kitty graphics, iTerm <code>imgcat</code>) and font ligatures.</li>
           <li>Planned work is listed in the <a href="https://github.com/pwittchen/nox/blob/master/ROADMAP.md">roadmap</a>.</li>
         </ul>

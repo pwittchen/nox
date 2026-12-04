@@ -137,6 +137,71 @@ impl IntoElement for TerminalElement {
     }
 }
 
+/// A pane's visible screen reduced to colored blocks, for a thumbnail (SPEC §6.8): one run per
+/// stretch of non-blank cells of one color, and one per stretch of a non-default background.
+pub struct MiniScreen {
+    pub cols: usize,
+    pub rows: usize,
+    /// `(row, first column, cells, color)`.
+    pub bg: Vec<(usize, usize, usize, Hsla)>,
+    pub text: Vec<(usize, usize, usize, Hsla)>,
+}
+
+/// The visible screen of `pane` (scrolled as it is) as a [`MiniScreen`]; `None` without a shell.
+#[must_use]
+pub fn mini_screen(pane: &Pane, theme: &Theme) -> Option<MiniScreen> {
+    let session = pane.session.as_ref()?;
+    let term = session.term().lock();
+    let grid = term.grid();
+    let offset = grid.display_offset() as i32;
+    let (rows, cols) = (term.screen_lines(), term.columns());
+    let colors = term.colors();
+    let mut out = MiniScreen { cols, rows, bg: Vec::new(), text: Vec::new() };
+    for vrow in 0..rows {
+        let row = &grid[Line(vrow as i32 - offset)];
+        let mut text: Option<(usize, usize, Hsla)> = None;
+        let mut bg: Option<(usize, usize, Hsla)> = None;
+        for col in 0..cols {
+            let cell = &row[Column(col)];
+            let mut fg = resolve_color(cell.fg, colors, theme, false);
+            let mut back = resolve_color(cell.bg, colors, theme, false);
+            let mut back_default = matches!(cell.bg, Color::Named(NamedColor::Background));
+            if cell.flags.contains(Flags::INVERSE) {
+                std::mem::swap(&mut fg, &mut back);
+                back_default = false;
+            }
+            let blank = cell.c == ' ' || cell.flags.contains(Flags::HIDDEN);
+            let t = (!blank).then_some(fg);
+            match (&mut text, t) {
+                (Some((_, len, c)), Some(f)) if *c == f => *len += 1,
+                (cur, t) => {
+                    if let Some((start, len, c)) = cur.take() {
+                        out.text.push((vrow, start, len, c));
+                    }
+                    *cur = t.map(|f| (col, 1, f));
+                }
+            }
+            let b = (!back_default).then_some(back);
+            match (&mut bg, b) {
+                (Some((_, len, c)), Some(f)) if *c == f => *len += 1,
+                (cur, b) => {
+                    if let Some((start, len, c)) = cur.take() {
+                        out.bg.push((vrow, start, len, c));
+                    }
+                    *cur = b.map(|f| (col, 1, f));
+                }
+            }
+        }
+        if let Some((start, len, c)) = text {
+            out.text.push((vrow, start, len, c));
+        }
+        if let Some((start, len, c)) = bg {
+            out.bg.push((vrow, start, len, c));
+        }
+    }
+    Some(out)
+}
+
 fn resolve_color(c: Color, colors: &Colors, theme: &Theme, bold_bright: bool) -> Hsla {
     match c {
         Color::Spec(rgb) => Hsla::from(gpui::Rgba {

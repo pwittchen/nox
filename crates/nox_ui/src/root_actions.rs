@@ -12,20 +12,20 @@ use crate::actions::{
     ActivateLastTab, ActivateTab1, ActivateTab2, ActivateTab3, ActivateTab4, ActivateTab5, ActivateTab6,
     ActivateTab7, ActivateTab8, ActivateWorkspace1, ActivateWorkspace2, ActivateWorkspace3,
     ActivateWorkspace4, ActivateWorkspace5, ActivateWorkspace6, ActivateWorkspace7, ActivateWorkspace8,
-    ActivateWorkspace9, AgentsPanel, CloseOtherTabs, ClosePane, CloseTab, CloseWorkspace, CommandPalette,
-    CopyMcpSetupCommand, DuplicateTab, EqualizePanes, FocusPaneDown, FocusPaneLeft, FocusPaneRight,
-    FocusPaneUp, FontBigger, FontReset, FontSmaller, InstallAgentHooks, InstallCommandLineTool,
-    LastWorkspace, Minimize, MoveTabLeft, MoveTabRight, NewAgentInWorktree, NewAgentTab, NewTab,
-    NewWorkspace, NextAgent, NextPane, NextTab, NextWorkspace, OpenConfigFile, OpenFolderAsWorkspace,
-    OpenSettings, PreviousPane, PreviousTab, PreviousWorkspace, Quit, RenamePane, RenameTab, RenameWorkspace,
-    ResizePaneDown, ResizePaneLeft, ResizePaneRight, ResizePaneUp, ResumeAllAgents, SendSelectionTo,
-    SendText, SetWorkspaceColor, SplitHorizontal, SplitVertical, SwitchAppearance, SwitchTab, SwitchTheme,
-    SwitchWorkspace, TabsPositionBottom, TabsPositionLeft, TabsPositionTop, ToggleFullScreen,
-    ToggleMaximizePane, ToggleSidebar, Zoom,
+    ActivateWorkspace9, AgentsPanel, BringTabBack, CloseOtherTabs, ClosePane, CloseTab, CloseWorkspace,
+    CommandPalette, CopyMcpSetupCommand, DuplicateTab, EqualizePanes, FocusPaneDown, FocusPaneLeft,
+    FocusPaneRight, FocusPaneUp, FontBigger, FontReset, FontSmaller, InstallAgentHooks,
+    InstallCommandLineTool, LastWorkspace, Minimize, MoveTabLeft, MoveTabRight, MoveTabToNewWindow,
+    NewAgentInWorktree, NewAgentTab, NewTab, NewWorkspace, NextAgent, NextPane, NextTab, NextWorkspace,
+    OpenConfigFile, OpenFolderAsWorkspace, OpenSettings, PreviousPane, PreviousTab, PreviousWorkspace, Quit,
+    RenamePane, RenameTab, RenameWorkspace, ResizePaneDown, ResizePaneLeft, ResizePaneRight, ResizePaneUp,
+    ResumeAllAgents, SendSelectionTo, SendText, SetWorkspaceColor, SplitHorizontal, SplitVertical,
+    SwitchAppearance, SwitchTab, SwitchTheme, SwitchWorkspace, TabsPositionBottom, TabsPositionLeft,
+    TabsPositionTop, ToggleFullScreen, ToggleMaximizePane, ToggleSidebar, Zoom,
 };
 use crate::palette::{Palette, PaletteItem, PaletteOptions, Source};
 use crate::pane::{PaneSpawn, Startup};
-use crate::root::{RenameTarget, Root};
+use crate::root::{LayoutOp, RenameTarget, Root};
 use crate::settings_state::Settings;
 use crate::theme::Theme;
 
@@ -113,59 +113,51 @@ pub fn register(el: Stateful<Div>, cx: &mut Context<Root>) -> Stateful<Div> {
         r.split(SplitDirection::Horizontal, None, w, cx);
     });
     let el =
-        on!(el, cx, FocusPaneLeft, |r: &mut Root, w: &mut Window, cx| focus_dir(r, Direction::Left, w, cx));
+        on!(el, cx, FocusPaneLeft, |r: &mut Root, w, cx| main_op(r, LayoutOp::Focus(Direction::Left), w, cx));
+    let el = on!(el, cx, FocusPaneRight, |r: &mut Root, w, cx| main_op(
+        r,
+        LayoutOp::Focus(Direction::Right),
+        w,
+        cx
+    ));
     let el =
-        on!(el, cx, FocusPaneRight, |r: &mut Root, w: &mut Window, cx| focus_dir(r, Direction::Right, w, cx));
-    let el = on!(el, cx, FocusPaneUp, |r: &mut Root, w: &mut Window, cx| focus_dir(r, Direction::Up, w, cx));
+        on!(el, cx, FocusPaneUp, |r: &mut Root, w, cx| main_op(r, LayoutOp::Focus(Direction::Up), w, cx));
     let el =
-        on!(el, cx, FocusPaneDown, |r: &mut Root, w: &mut Window, cx| focus_dir(r, Direction::Down, w, cx));
-    let el = on!(el, cx, PreviousPane, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
-        if let Some(t) = r.ws.active_mut().active_mut() {
-            if t.maximized.is_some() {
-                t.toggle_maximize();
-            }
-            t.focus_prev();
+        on!(el, cx, FocusPaneDown, |r: &mut Root, w, cx| main_op(r, LayoutOp::Focus(Direction::Down), w, cx));
+    let el = on!(el, cx, PreviousPane, |r: &mut Root, w, cx| main_op(r, LayoutOp::Previous, w, cx));
+    let el = on!(el, cx, NextPane, |r: &mut Root, w, cx| main_op(r, LayoutOp::Next, w, cx));
+    let el = on!(el, cx, ResizePaneLeft, |r: &mut Root, w, cx| main_op(
+        r,
+        LayoutOp::Resize(Direction::Left),
+        w,
+        cx
+    ));
+    let el = on!(el, cx, ResizePaneRight, |r: &mut Root, w, cx| main_op(
+        r,
+        LayoutOp::Resize(Direction::Right),
+        w,
+        cx
+    ));
+    let el =
+        on!(el, cx, ResizePaneUp, |r: &mut Root, w, cx| main_op(r, LayoutOp::Resize(Direction::Up), w, cx));
+    let el = on!(el, cx, ResizePaneDown, |r: &mut Root, w, cx| main_op(
+        r,
+        LayoutOp::Resize(Direction::Down),
+        w,
+        cx
+    ));
+    let el = on!(el, cx, EqualizePanes, |r: &mut Root, w, cx| main_op(r, LayoutOp::Equalize, w, cx));
+    let el =
+        on!(el, cx, ToggleMaximizePane, |r: &mut Root, w, cx| main_op(r, LayoutOp::ToggleMaximize, w, cx));
+    let el = on!(el, cx, MoveTabToNewWindow, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
+        if let Some(t) = r.active_tab().map(|t| t.id) {
+            r.detach_tab(t, None, w, cx);
         }
-        r.sync_maximized(cx);
-        r.focus_active(w, cx);
-        cx.notify();
     });
-    let el = on!(el, cx, NextPane, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
-        if let Some(t) = r.ws.active_mut().active_mut() {
-            if t.maximized.is_some() {
-                t.toggle_maximize();
-            }
-            t.focus_next();
+    let el = on!(el, cx, BringTabBack, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
+        if let Some(t) = r.active_tab().map(|t| t.id) {
+            r.bring_back(t, w, cx);
         }
-        r.sync_maximized(cx);
-        r.focus_active(w, cx);
-        cx.notify();
-    });
-    let el =
-        on!(el, cx, ResizePaneLeft, |r: &mut Root, w: &mut Window, cx| resize(r, Direction::Left, w, cx));
-    let el =
-        on!(el, cx, ResizePaneRight, |r: &mut Root, w: &mut Window, cx| resize(r, Direction::Right, w, cx));
-    let el = on!(el, cx, ResizePaneUp, |r: &mut Root, w: &mut Window, cx| resize(r, Direction::Up, w, cx));
-    let el =
-        on!(el, cx, ResizePaneDown, |r: &mut Root, w: &mut Window, cx| resize(r, Direction::Down, w, cx));
-    let el = on!(el, cx, EqualizePanes, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
-        let area = r.layout_area(w, cx);
-        let min = r.min_pane(w, cx);
-        if let Some(t) = r.ws.active_mut().active_mut() {
-            t.equalize();
-            t.layout.clamp_to_min_sizes(area, crate::root::DIVIDER_PX, min);
-        }
-        r.session_changed(cx);
-        cx.notify();
-    });
-    let el = on!(el, cx, ToggleMaximizePane, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
-        if let Some(t) = r.ws.active_mut().active_mut() {
-            t.toggle_maximize();
-        }
-        r.sync_maximized(cx);
-        r.focus_active(w, cx);
-        r.session_changed(cx);
-        cx.notify();
     });
 
     // Workspaces.
@@ -289,29 +281,11 @@ pub fn register(el: Stateful<Div>, cx: &mut Context<Root>) -> Stateful<Div> {
     on!(el, cx, Quit, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| request_quit(r, w, cx))
 }
 
-fn focus_dir(r: &mut Root, dir: Direction, w: &mut Window, cx: &mut Context<Root>) {
-    let area = r.layout_area(w, cx);
-    if let Some(t) = r.ws.active_mut().active_mut() {
-        t.focus_direction(dir, area);
+/// A layout change to the main window's active tab (none when that tab is detached).
+fn main_op(r: &mut Root, op: LayoutOp, w: &mut Window, cx: &mut Context<Root>) {
+    if let Some(t) = r.main_tab_id() {
+        r.layout_op(t, op, w, cx);
     }
-    r.sync_maximized(cx);
-    r.focus_active(w, cx);
-    cx.notify();
-}
-
-fn resize(r: &mut Root, dir: Direction, w: &mut Window, cx: &mut Context<Root>) {
-    let area = r.layout_area(w, cx);
-    let min = r.min_pane(w, cx);
-    let (cell, _) = r.cell_and_padding(w, cx);
-    let delta = match dir {
-        Direction::Left | Direction::Right => cell.w,
-        _ => cell.h,
-    };
-    if let Some(t) = r.ws.active_mut().active_mut() {
-        t.resize_focused(dir, delta, area, crate::root::DIVIDER_PX, min);
-    }
-    r.session_changed(cx);
-    cx.notify();
 }
 
 fn font_step(r: &mut Root, delta: f32, _w: &mut Window, cx: &mut Context<Root>) {

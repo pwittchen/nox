@@ -197,6 +197,11 @@ impl DialogBuilder {
             }
         }
         cx.set_global(ActiveDialog(Some((view, window.window_handle()))));
+        // Asked from another nox window (a tab's own window, SPEC §6.8): bring the sheet's to
+        // the front so it is seen.
+        if cx.active_window().is_some_and(|w| w != window.window_handle()) {
+            window.activate_window();
+        }
         window.refresh();
     }
 }

@@ -70,6 +70,17 @@ pub struct Rename {
     _sub: Subscription,
 }
 
+/// A change to a tab's layout that needs no new pane (see [`Root::layout_op`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayoutOp {
+    Focus(Direction),
+    Next,
+    Previous,
+    Resize(Direction),
+    Equalize,
+    ToggleMaximize,
+}
+
 /// How long the mouse rests on a tab before its title hint shows (GPUI's tooltip delay).
 pub const TITLE_HINT_DELAY: Duration = Duration::from_millis(500);
 
@@ -113,6 +124,8 @@ pub struct Root {
     /// Set once the last tab / workspace closed and the app is quitting: the session is already
     /// saved, so later saves (debounced, on-quit hook) must not overwrite it.
     pub quitting: bool,
+    /// Tabs shown in their own window (SPEC §6.8); they stay in their workspace.
+    pub detached: HashMap<TabId, crate::detached::Detached>,
     _subs: Vec<Subscription>,
     pub tasks: Vec<Task<()>>,
 }
@@ -180,6 +193,7 @@ impl Root {
             title_overflow: HashMap::new(),
             appearance,
             quitting: false,
+            detached: HashMap::new(),
             _subs: subs,
             tasks: vec![],
         };
@@ -204,9 +218,16 @@ impl Root {
         self.ws.active().active()
     }
 
+    /// The focused pane of the main window: `None` when its active tab shows in its own window.
     #[must_use]
     pub fn focused_pane_id(&self) -> Option<PaneId> {
-        self.active_tab().map(|t| t.focused)
+        self.main_tab_id().and_then(|id| self.active_tab().filter(|t| t.id == id)).map(|t| t.focused)
+    }
+
+    /// The active tab of the main window, unless it is detached (SPEC §6.8).
+    #[must_use]
+    pub fn main_tab_id(&self) -> Option<TabId> {
+        self.active_tab().map(|t| t.id).filter(|id| !self.detached.contains_key(id))
     }
 
     #[must_use]
@@ -222,13 +243,11 @@ impl Root {
     /// Is this pane what the user is looking at (focused window, active workspace & tab)?
     #[must_use]
     pub fn is_looked_at(&self, pane: PaneId) -> bool {
-        if !self.window_active {
-            return false;
+        let Some((w, t)) = self.ws.find_pane(pane) else { return false };
+        if let Some(d) = self.detached.get(&self.ws.list[w].tabs[t].id) {
+            return d.active;
         }
-        match self.ws.find_pane(pane) {
-            Some((w, t)) => w == self.ws.active && t == self.ws.list[w].active_tab,
-            None => false,
-        }
+        self.window_active && w == self.ws.active && t == self.ws.list[w].active_tab
     }
 
     pub fn tab_status(&self, tab: &Tab, cx: &App) -> TabStatus {
@@ -439,12 +458,25 @@ impl Root {
         cx: &mut Context<Self>,
     ) -> Option<PaneId> {
         let ws_idx = self.ws.active;
-        let area = self.layout_area(window, cx);
-        let (cell, pad) = self.cell_and_padding(window, cx);
-        let tab = self.ws.list[ws_idx].active()?;
+        let tab_id = self.main_tab_id()?;
+        self.split_tab(ws_idx, tab_id, dir, spawn, window, cx)
+    }
+
+    /// Split the focused pane of tab `tab_id` (in workspace `ws_idx`), sized for the window the
+    /// tab shows in.
+    pub fn split_tab(
+        &mut self,
+        ws_idx: usize,
+        tab_id: TabId,
+        dir: SplitDirection,
+        spawn: Option<PaneSpawn>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<PaneId> {
+        let g = self.tab_geom(tab_id, window, cx);
+        let tab = self.ws.list.get(ws_idx)?.tab(tab_id)?;
         let focused = tab.focused;
-        let tab_id = tab.id;
-        let can = tab.layout.can_split(focused, dir, area, cell, pad, DIVIDER_PX);
+        let can = tab.layout.can_split(focused, dir, g.area, g.cell, g.pad, DIVIDER_PX);
         if !can {
             if let Some(p) = self.panes.get(&focused) {
                 if Settings::global(cx).reduce_motion() {
@@ -458,7 +490,7 @@ impl Root {
         let cwd = self.new_cwd(ws_idx, cx);
         let spawn = spawn.unwrap_or(PaneSpawn { cwd: Some(cwd), ..Default::default() });
         let pane = PaneId::next();
-        let tab = self.ws.list[ws_idx].active_mut()?;
+        let tab = self.ws.list[ws_idx].tab_mut(tab_id)?;
         tab.split_focused(dir, pane);
         self.spawn_pane(pane, ws_idx, tab_id, spawn, window, cx);
         self.sync_maximized(cx);
@@ -725,14 +757,20 @@ impl Root {
 
     /// Clear done / bell marks and notifications of what the user now sees.
     pub fn mark_visible_seen(&mut self, cx: &mut Context<Self>) {
-        if !self.window_active {
-            return;
+        let mut tabs: Vec<TabId> =
+            self.detached.iter().filter(|(_, d)| d.active).map(|(id, _)| *id).collect();
+        if self.window_active
+            && let Some(id) = self.main_tab_id()
+        {
+            tabs.push(id);
         }
-        let Some(tab) = self.ws.active().active() else { return };
-        for p in tab.panes() {
-            if let Some(e) = self.panes.get(&p) {
-                e.update(cx, |p, _| p.mark_seen());
-                self.attention.visited(p);
+        for id in tabs {
+            let Some((w, t)) = self.ws.find_tab(id) else { continue };
+            for p in self.ws.list[w].tabs[t].panes() {
+                if let Some(e) = self.panes.get(&p) {
+                    e.update(cx, |p, _| p.mark_seen());
+                    self.attention.visited(p);
+                }
             }
         }
     }
@@ -812,12 +850,76 @@ impl Root {
         nox_layout::min_pane_size(cell, pad)
     }
 
+    /// Where tab `tab` is laid out: its own window's layout area when it is detached (as that
+    /// window last measured it), the main window's otherwise.
+    pub fn tab_geom(&self, tab: TabId, window: &Window, cx: &App) -> crate::detached::Geom {
+        if let Some(g) = self.detached.get(&tab).and_then(|d| d.geom.get()) {
+            return g;
+        }
+        let (cell, pad) = self.cell_and_padding(window, cx);
+        crate::detached::Geom { area: self.layout_area(window, cx), cell, pad }
+    }
+
+    /// Focus moves, pane resizing, equalizing and maximizing within tab `tab`.
+    pub fn layout_op(&mut self, tab: TabId, op: LayoutOp, window: &mut Window, cx: &mut Context<Self>) {
+        let g = self.tab_geom(tab, window, cx);
+        let Some((w, t)) = self.ws.find_tab(tab) else { return };
+        let tab = &mut self.ws.list[w].tabs[t];
+        let structural = match op {
+            LayoutOp::Focus(dir) => {
+                tab.focus_direction(dir, g.area);
+                false
+            }
+            LayoutOp::Next | LayoutOp::Previous => {
+                if tab.maximized.is_some() {
+                    tab.toggle_maximize();
+                }
+                if op == LayoutOp::Next {
+                    tab.focus_next();
+                } else {
+                    tab.focus_prev();
+                }
+                false
+            }
+            LayoutOp::Resize(dir) => {
+                let delta = match dir {
+                    Direction::Left | Direction::Right => g.cell.w,
+                    _ => g.cell.h,
+                };
+                tab.resize_focused(dir, delta, g.area, DIVIDER_PX, g.min());
+                true
+            }
+            LayoutOp::Equalize => {
+                tab.equalize();
+                tab.layout.clamp_to_min_sizes(g.area, DIVIDER_PX, g.min());
+                true
+            }
+            LayoutOp::ToggleMaximize => {
+                tab.toggle_maximize();
+                true
+            }
+        };
+        self.sync_maximized(cx);
+        self.focus_active(window, cx);
+        if structural {
+            self.session_changed(cx);
+        }
+        cx.notify();
+    }
+
     // ---- events -----------------------------------------------------------------------------
 
     fn on_pane_event(&mut self, pane: PaneId, ev: &PaneEvent, window: &mut Window, cx: &mut Context<Self>) {
         match ev {
             PaneEvent::Focused => {
                 if let Some((w, t)) = self.ws.find_pane(pane)
+                    && self.detached.contains_key(&self.ws.list[w].tabs[t].id)
+                {
+                    // Focused in the tab's own window: the main window's selection stays.
+                    if self.ws.list[w].tabs[t].focus(pane) {
+                        self.sync_maximized(cx);
+                    }
+                } else if let Some((w, t)) = self.ws.find_pane(pane)
                     && w == self.ws.active
                 {
                     let ws = &mut self.ws.list[w];
@@ -905,12 +1007,16 @@ impl Root {
             }
             PaneEvent::Close => self.request_close_pane(pane, window, cx),
             PaneEvent::Split(dir) => {
-                if let Some((w, t)) = self.ws.find_pane(pane)
-                    && w == self.ws.active
-                {
-                    self.ws.list[w].select_tab(t);
-                    self.ws.list[w].tabs[t].focus(pane);
-                    self.split(*dir, None, window, cx);
+                if let Some((w, t)) = self.ws.find_pane(pane) {
+                    let tab_id = self.ws.list[w].tabs[t].id;
+                    let detached = self.detached.contains_key(&tab_id);
+                    if detached || w == self.ws.active {
+                        if !detached {
+                            self.ws.list[w].select_tab(t);
+                        }
+                        self.ws.list[w].tabs[t].focus(pane);
+                        self.split_tab(w, tab_id, *dir, None, window, cx);
+                    }
                 }
             }
             PaneEvent::ToggleMaximize => {
@@ -1237,6 +1343,7 @@ impl Root {
 
     /// A structural change: save within 1 s.
     pub fn session_changed(&mut self, cx: &mut Context<Self>) {
+        self.prune_detached(cx);
         if self.session_task.is_some() {
             return;
         }

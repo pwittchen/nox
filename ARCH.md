@@ -84,6 +84,7 @@ Only `nox_ui` and `nox` depend on GPUI; everything else builds and tests without
 |-----------------------|-------------------------------------------------------------------------------|
 | `root.rs`             | `Root` entity: all workspaces, `PaneId → Entity<Pane>`, per-workspace `Coop` (bus, claims, activity), pane/tab/workspace operations, pane events |
 | `chrome.rs`           | title bar, workspace chip, tab pills (top/bottom), sidebar, pane card, dividers |
+| `detached.rs`         | tabs in their own window: `Root::detached`, detach / bring back, the `DetachedWindow` view, drag-out detection, the tab drag preview (a miniature from `terminal_element::mini_screen`, painted on a `canvas`) |
 | `root_actions.rs`     | every app action handler + the palette pickers (commands, tabs, workspaces, agents, themes, appearance, send-to) |
 | `pane.rs`             | `Pane` entity: session, title/cwd/icon/branch, status, agent tracker, keyboard/IME, mouse, selection, links, find, scrolling, header |
 | `terminal_element.rs` | the grid as a custom `Element`: snapshot under a short lock, merged background quads, style runs snapped to the cell grid, cursor, selection, search, scrollbar |
@@ -145,6 +146,21 @@ PTY ─▶ reader thread: poll + read 64 KiB ─▶ OscSniffer (OSC 7/133/9/777,
 - Native menus pop up from `dispatch_async` on the main queue, outside any GPUI callback; the
   chosen tag comes back through a channel to a foreground task.
 - IPC requests are handled with `cx.spawn_in(window, …)` so handlers can spawn panes.
+- Detached tabs (SPEC §6.8): `Root` keeps the state; a tab's window only reads `Root` in its
+  render and changes it through the main window's handle (`main.update`), so every `Root`
+  method still gets the main window (panes subscribe to it). Opening the window is deferred
+  out of the `Root` update, because `open_window` renders at once. Layout operations take a tab
+  and use `Root::tab_geom`: the detached window writes its layout area into a shared cell on
+  every render. GPUI focus listeners are per window, so the detached window registers its
+  panes' focus listeners there too (`Pane::watch_focus`). GPUI doesn't expose an active drag's
+  payload: tab drags note their tab in a thread-local, and the root's `on_mouse_up_out` (a
+  release outside the window, the drag still active) detaches it. GPUI draws a drag only inside
+  its window, so past the edge `detached::drag_moved` (the root's `on_drag_move`, which keeps
+  firing outside) shows the same preview entity in a `PopUp` window that follows the pointer.
+  GPUI 0.2.2 can't move a window, so `window_bg::NativeView` moves it through `AppKit`; moves
+  and the borderless / click-through restyle go through `nox_mac::dispatch_main`, because
+  `AppKit` reports them to GPUI synchronously and GPUI can't take that while it handles the
+  drag event (it logs "RefCell already borrowed").
 
 ## Build notes
 
