@@ -1,40 +1,7 @@
-const root = document.documentElement;
+import { onThemeChange, pageIsDark } from "./theme.js";
+
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// ---------------------------------------------------------------------------------------------
-// Page theme: System (default) → Light → Dark, persisted in localStorage.
-const toggle = document.querySelector(".theme-toggle");
-const MODES = ["system", "light", "dark"];
-const LABELS = { system: "System", light: "Light", dark: "Dark" };
-const darkQuery = matchMedia("(prefers-color-scheme: dark)");
-
-function currentMode() {
-  const t = root.dataset.theme;
-  return t === "light" || t === "dark" ? t : "system";
-}
-
-function pageIsDark() {
-  const mode = currentMode();
-  return mode === "dark" || (mode === "system" && darkQuery.matches);
-}
-
-function applyMode(mode) {
-  if (mode === "system") delete root.dataset.theme;
-  else root.dataset.theme = mode;
-  try {
-    if (mode === "system") localStorage.removeItem("nox-theme");
-    else localStorage.setItem("nox-theme", mode);
-  } catch {}
-  toggle.dataset.mode = mode;
-  toggle.title = toggle.ariaLabel = `Theme: ${LABELS[mode]}`;
-  applyTermTheme();
-}
-
-toggle.addEventListener("click", () => {
-  applyMode(MODES[(MODES.indexOf(currentMode()) + 1) % MODES.length]);
-});
-darkQuery.addEventListener("change", () => applyTermTheme());
 
 // ---------------------------------------------------------------------------------------------
 // The window preview uses the built-in `nox` palette, light or dark like the page.
@@ -66,7 +33,7 @@ function applyTermTheme() {
   for (const [k, val] of Object.entries(vars)) term.style.setProperty(k, val);
 }
 
-applyMode(currentMode());
+onThemeChange(applyTermTheme);
 
 // ---------------------------------------------------------------------------------------------
 // Install command: a click copies it.

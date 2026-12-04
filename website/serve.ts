@@ -8,7 +8,11 @@ Bun.serve({
     let path = decodeURIComponent(new URL(req.url).pathname);
     if (path.endsWith("/")) path += "index.html";
     if (path.includes("..")) return new Response("Bad request", { status: 400 });
-    const file = Bun.file(root + path.slice(1));
+    let file = Bun.file(root + path.slice(1));
+    // `/docs` is the folder `docs/` (as on the server): serve its index.html.
+    if (!(await file.exists()) && !path.split("/").pop()!.includes(".")) {
+      file = Bun.file(`${root}${path.slice(1)}/index.html`);
+    }
     return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
   },
 });

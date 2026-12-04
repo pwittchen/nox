@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot ./index.html",
-    "build": "bun build ./index.html --outdir=dist --minify && cp llms.txt llms-full.txt robots.txt dist/",
+    "dev": "bun --hot ./index.html ./docs.html",
+    "build": "bun build ./index.html ./docs.html --outdir=dist --minify && mkdir -p dist/docs && sed 's#=\"\\./#=\"../#g' dist/docs.html > dist/docs/index.html && cp llms.txt llms-full.txt robots.txt dist/",
     "preview": "bun run build && bun ./serve.ts"
   }
 }

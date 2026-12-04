@@ -151,7 +151,7 @@ section { padding: 0 24px; }
 .nav-links a { display: flex; align-items: center; color: var(--text-muted); transition: color 0.2s; }
 .nav-links a .slash { color: color-mix(in srgb, var(--accent) 70%, transparent); }
 .nav-links a svg { width: 15px; height: 15px; flex: none; }
-.nav-links a:hover { color: var(--text); text-decoration: none; }
+.nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--text); text-decoration: none; }
 
 .theme-toggle {
   display: grid;
@@ -980,7 +980,7 @@ kbd {
 
 @media (max-width: 720px) {
   .nav-links { gap: 12px; }
-  .nav-links a:not([aria-label]) { display: none; }
+  .nav-links a:not([aria-label], .nav-docs) { display: none; }
 }
 
 @media (max-width: 600px) {

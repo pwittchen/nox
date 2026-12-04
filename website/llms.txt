@@ -28,6 +28,7 @@
 ## Links
 
 - Full description (features, agent CLI, shortcuts, config): /llms-full.txt
+- Documentation (HTML): /docs
 
 - Source: https://github.com/pwittchen/nox
 - Specification: https://github.com/pwittchen/nox/blob/master/SPEC.md
