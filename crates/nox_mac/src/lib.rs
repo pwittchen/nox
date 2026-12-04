@@ -152,9 +152,12 @@ pub fn request_attention() {
 
 /// Height of a window's traffic-light button frame, in points. It depends on the SDK the binary
 /// was linked against, not only on the running macOS: 16 pt (a 12 pt circle centred in it) for
-/// SDKs before 26, 14 pt for newer ones. Cached; `None` when `AppKit` doesn't answer.
+/// SDKs before 26, 14 pt for newer ones. Cached; `None` off the main thread or when `AppKit`
+/// doesn't answer.
 pub fn traffic_light_height() -> Option<f32> {
     static HEIGHT: OnceLock<Option<f32>> = OnceLock::new();
+    // AppKit views belong to the main thread; off it (unit tests) the call blocks. Don't cache that.
+    MainThreadMarker::new()?;
     *HEIGHT.get_or_init(|| {
         let cls = class("NSWindow")?;
         // NSWindowCloseButton = 0; titled | closable | miniaturizable | resizable | full-size content.
