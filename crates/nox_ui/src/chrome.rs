@@ -356,8 +356,8 @@ fn render_workspace_chip(root: &mut Root, cx: &mut Context<Root>) -> AnyElement 
         .h(px(26.))
         .px(px(if single { 6. } else { 8. }))
         .rounded(px(6.))
-        .border_1()
-        .border_color(theme.border)
+        // The lone stack icon is borderless like the other title bar icons; the named chip keeps it.
+        .when(!single, |d| d.border_1().border_color(theme.border))
         .text_size(px(12.))
         .cursor_pointer()
         .hover(|s| s.bg(theme.text.opacity(0.05)))
