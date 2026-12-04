@@ -81,8 +81,12 @@ fn main() {
         }
     });
     app.run(move |cx: &mut App| {
-        // The app icon (Assets.xcassets) also when running as a bare binary.
-        nox_mac::set_app_icon(include_bytes!("../../../Assets.xcassets/AppIcon.appiconset/1024-mac.png"));
+        // The app icon (Assets.xcassets) when running as a bare binary. In the bundle the Dock
+        // uses `nox.icns` itself: an icon set at runtime is a fixed image that macOS doesn't
+        // restyle for the Dark / Clear / Tinted icon appearance.
+        if nox_mac::bundle_identifier().is_none() {
+            nox_mac::set_app_icon(include_bytes!("../../../Assets.xcassets/AppIcon.appiconset/1024-mac.png"));
+        }
 
         // Configuration.
         let config_path = nox_config::config_path();

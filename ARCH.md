@@ -157,7 +157,9 @@ PTY ─▶ reader thread: poll + read 64 KiB ─▶ OscSniffer (OSC 7/133/9/777,
   `scripts/icon_deborder.swift` removes a white rim from a new source image and scales the
   square to Apple's icon grid, 824 px with a 100 px margin on 1024, so it matches other Dock
   icons in size; regenerate the smaller sizes from its 1024 px output). The bundle script
-  builds `nox.icns` from it, and the binary also sets it as the Dock icon at runtime.
+  builds `nox.icns` from it. Only a bare / dev binary (no bundle identifier) sets it as the
+  Dock icon at runtime: a runtime icon is a fixed image, so in `nox.app` the Dock uses
+  `nox.icns`, which macOS restyles for the Dark / Clear / Tinted icon appearance.
 - The app's name outside `dist/nox.app`: `crates/nox/build.rs` embeds a minimal `Info.plist`
   (`__TEXT,__info_plist`) so even a bare `cargo run` shows "nox" in the menu bar. The Dock
   still names a bare executable after its file (`nox-app`), so `scripts/run.sh` runs the debug
