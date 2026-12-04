@@ -327,7 +327,6 @@ impl Palette {
             .id(("palette-row", pos))
             .h(px(32.))
             .w_full()
-            .mx(px(6.))
             .px(px(8.))
             .rounded(px(6.))
             .flex()
@@ -451,7 +450,9 @@ impl Render for Palette {
                 )
                 .track_scroll(self.scroll.clone())
                 .w_full()
-                .pr(px(12.))
+                // The list insets the rows (a margin on a row is ignored), so the highlight keeps
+                // the same gap on both sides and the labels line up with the search icon.
+                .px(px(6.))
                 .h(px(list_h))
                 .into_any_element()
             }))
