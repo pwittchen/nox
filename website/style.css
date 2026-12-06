@@ -980,7 +980,6 @@ kbd {
 
 @media (max-width: 720px) {
   .nav-links { gap: 12px; }
-  .nav-links a:not([aria-label], .nav-docs) { display: none; }
 }
 
 @media (max-width: 600px) {
