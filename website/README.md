@@ -16,7 +16,7 @@ version in the `cargo test` demo in `script.js`) via `scripts/release/set_websit
 shortcuts and config in plain text) and `robots.txt` are copied into `dist/` as is. Keep the
 `llms` files and `docs.html` in sync with `index.html` and SPEC.md.
 
-`bun run dev` serves the docs at `/docs`; the build writes `dist/docs.html` plus a copy at
+`bun run dev` (`dev.ts`) serves the docs at `/docs` and `/docs/`; the build writes `dist/docs.html` plus a copy at
 `dist/docs/index.html` (asset paths one level up), so `/docs` works on any static server too.
 
 Pushes to `master` that touch `website/` deploy the built site to the VPS
