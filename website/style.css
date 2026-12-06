@@ -391,6 +391,39 @@ section { padding: 0 24px; }
 .video-close:hover { color: #fff; background: rgb(255 255 255 / 12%); }
 .video-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .video-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+/* With more than one video, a switch under the player picks between them (script.js). */
+.video-picks {
+  position: absolute;
+  bottom: -52px;
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 980px;
+  background: rgb(255 255 255 / 10%);
+  transform: translateX(-50%);
+}
+.video-picks[hidden] { display: none; }
+.video-picks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 980px;
+  background: transparent;
+  color: rgb(255 255 255 / 70%);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.video-picks button:hover { color: #fff; }
+.video-picks button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.video-picks button[aria-pressed="true"] { background: rgb(255 255 255 / 20%); color: #fff; }
+.video-pick-time { color: rgb(255 255 255 / 50%); font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* ---- install command ---- */
 .install-cmd {

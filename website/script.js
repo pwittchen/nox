@@ -330,22 +330,45 @@ if (reducedMotion) {
   panes.forEach((p) => p.run());
 }
 
-// Demo video: plays in a modal. The YouTube embed (privacy-enhanced mode) is created on open
-// and removed on close, so nothing loads from YouTube until asked and playback stops on close.
+// Demo videos: play in a modal. `data-video` lists YouTube ids and `data-video-times` their
+// lengths; with more than one, a switch under the player picks between them. The YouTube embed
+// (privacy-enhanced mode) is created on open and removed on close, so nothing loads from YouTube
+// until asked and playback stops on close.
 const videoModal = document.querySelector(".video-modal");
 if (videoModal) {
   const frame = videoModal.querySelector(".video-frame");
+  const bar = document.createElement("div");
+  bar.className = "video-picks";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Videos");
+  videoModal.append(bar);
 
   document.querySelectorAll("[data-video]").forEach((link) => {
-    link.addEventListener("click", (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-      event.preventDefault();
+    const ids = link.dataset.video.split(" ");
+    const times = (link.dataset.videoTimes ?? "").split(" ");
+    let picks = [];
+    const play = (i) => {
       const iframe = document.createElement("iframe");
-      iframe.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1&rel=0&playsinline=1`;
+      iframe.src = `https://www.youtube-nocookie.com/embed/${ids[i]}?autoplay=1&rel=0&playsinline=1`;
       iframe.title = "nox demo video";
       iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
       frame.replaceChildren(iframe);
+      picks.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    };
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
+      picks = ids.length < 2 ? [] : ids.map((_, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.innerHTML = `Video ${i + 1}${times[i] ? `<span class="video-pick-time">${times[i]}</span>` : ""}`;
+        b.addEventListener("click", () => play(i));
+        return b;
+      });
+      bar.replaceChildren(...picks);
+      bar.hidden = !picks.length;
+      play(0);
       videoModal.showModal();
     });
   });
