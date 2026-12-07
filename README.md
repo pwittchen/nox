@@ -12,10 +12,6 @@
 
 <p align="center">a minimalistic, fast, native terminal for macOS, built in Rust with GPUI.</p>
 
-<p align="center">
-  <a href="https://www.producthunt.com/products/nox-6?utm_source=badge-follow&amp;utm_medium=badge&amp;utm_source=badge-nox-6" target="_blank" rel="noopener noreferrer"><img alt="nox - a minimalistic, fast, native terminal for macOS | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/follow.svg?product_id=1395174&amp;theme=neutral"></a>
-</p>
-
 ## Install
 
 Requires macOS 13 or newer on Apple Silicon.
