@@ -1233,7 +1233,7 @@ bright-white = "#a6adc8"
   colors plus the 256-color cube and grayscale ramp precomputed) stored as a GPUI `Global`.
   Changing it replaces the global and refreshes all windows — live, for UI and every pane; the
   `NSWindow` background follows.
-- **Transparency** (`ui.transparency`, Settings → Appearance; on by default) lets a blur of the
+- **Transparency** (`ui.transparency`, Settings → Appearance; off by default) lets a blur of the
   desktop show through the window's chrome: the title bar / tab bar, the sidebar, the bottom bar
   and the frame around the pane card. The terminal (pane card) stays opaque.
   - The see-through chrome is the theme's `bg-sidebar` at a fixed 45 % opacity. Its secondary
@@ -1350,7 +1350,7 @@ focus_follows_mouse = false
 focus_click_through = false
 window_padding = 6           # px between the window edge and the pane card
 show_git_branch = true       # branch of the pane's cwd in pane headers and sidebar rows (see 7.12)
-transparency = true          # blurred desktop behind the title bar, tab bar and sidebar; see 9
+transparency = false         # blurred desktop behind the title bar, tab bar and sidebar; see 9
 
 [tabs]
 position = "top"             # "top" | "bottom" | "left"; top/bottom: tab bar (sidebar via ⌘\)

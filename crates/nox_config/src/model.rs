@@ -159,7 +159,7 @@ impl Default for UiConfig {
             focus_click_through: false,
             window_padding: 6,
             show_git_branch: true,
-            transparency: true,
+            transparency: false,
         }
     }
 }

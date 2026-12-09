@@ -99,15 +99,15 @@ command_palette = ""
 
 #[test]
 fn transparency_parses() {
-    assert!(Config::default().ui.transparency);
+    assert!(!Config::default().ui.transparency);
     let (c, n) = load_from_str(
         "[ui]
-transparency = false
+transparency = true
 ",
     )
     .unwrap();
     assert!(n.is_empty(), "{n:?}");
-    assert!(!c.ui.transparency);
+    assert!(c.ui.transparency);
     let (c, n) = load_from_str(
         "[ui]
 transparency = \"full\"
@@ -115,7 +115,7 @@ transparency = \"full\"
     )
     .unwrap();
     assert!(n.iter().any(|n| n.key == "ui.transparency"), "{n:?}");
-    assert!(c.ui.transparency);
+    assert!(!c.ui.transparency);
 }
 
 #[test]
