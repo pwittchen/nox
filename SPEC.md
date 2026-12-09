@@ -674,8 +674,10 @@ tabs and splits, and the agent sessions that were running in them.
   workspace's bus (their claims are released).
 - **Reorder** workspaces by dragging their headers in the sidebar (both `sidebar_workspaces`
   modes, see 5.4).
-- **Close** a workspace (chip menu, palette, `⌃⌘W`): closes all its tabs, asking first when
-  processes or agents are running (see 5.7). Closing the last tab of a workspace closes the
+- **Close** a workspace (chip menu, palette, `⌃⌘W`): closes all its tabs, always asking first
+  ("Close workspace “name”?" — `Cancel` / `Close`; the message lists running processes and
+  working agents, or says how many tabs close, see 5.7). `app.confirm_close_workspace = false`
+  (Settings → General → Confirm close workspace) asks only when something runs. Closing the last tab of a workspace closes the
   workspace (`workspaces.close_when_empty = true`; otherwise a new tab opens in its root) and
   switches to the most recently used one. Closing the last workspace follows
   `app.quit_when_last_tab_closed`.
@@ -1450,6 +1452,7 @@ integration = true           # inject OSC 7 / OSC 133 snippets for zsh, bash, fi
 restore_session = true
 confirm_close = true
 confirm_quit = true           # ask before quitting nox, even when nothing is running
+confirm_close_workspace = true  # ask before closing a workspace, even when nothing runs in it
 quit_when_last_tab_closed = true
 dock_bounce_on_bell = true
 check_for_updates = true      # daily check against GitHub Releases (see 15)

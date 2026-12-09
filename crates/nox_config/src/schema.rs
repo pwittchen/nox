@@ -142,6 +142,13 @@ fn build() -> Vec<SettingMeta> {
         ),
         m(
             General,
+            "app.confirm_close_workspace",
+            "Confirm close workspace",
+            "Ask before closing a workspace, even when nothing is running in it.",
+            Bool,
+        ),
+        m(
+            General,
             "app.quit_when_last_tab_closed",
             "Quit with last tab",
             "Quit nox when the last tab is closed.",

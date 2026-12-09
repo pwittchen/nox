@@ -711,14 +711,24 @@ impl Root {
                 }
             }
         }
-        if (running > 0 || agents > 0) && Settings::global(cx).config.app.confirm_close {
+        let app = &Settings::global(cx).config.app;
+        let busy = (running > 0 || agents > 0) && app.confirm_close;
+        if busy || app.confirm_close_workspace {
             let name = self.ws.list[w].name.clone();
+            let tabs = self.ws.list[w].tabs.len();
+            let msg = if busy {
+                format!("{running} running process(es) and {agents} working agent(s) will be stopped.")
+            } else if tabs == 1 {
+                "Its tab will be closed.".to_owned()
+            } else {
+                format!("Its {tabs} tabs will be closed.")
+            };
             let this = cx.entity().downgrade();
             crate::dialog::confirm(
                 window,
                 cx,
                 format!("Close workspace “{name}”?"),
-                format!("{running} running process(es) and {agents} working agent(s) will be stopped."),
+                msg,
                 "Close",
                 move |window, cx| {
                     let _ = this.update(cx, |this, cx| this.close_workspace_now(w, window, cx));
@@ -1698,6 +1708,20 @@ pub(crate) mod tests {
     }
 
     #[gpui::test]
+    fn close_idle_workspace_without_asking_when_confirmation_is_off(cx: &mut TestAppContext) {
+        let mut c = quiet_config();
+        c.app.confirm_close_workspace = false;
+        let (root, cx) = open(cx, c);
+        root.update_in(cx, |r, w, cx| {
+            let i = r.create_workspace(Some("tmp".into()), None, w, cx);
+            r.add_tab(i, PaneSpawn::default(), w, cx);
+        });
+        cx.dispatch_action(crate::actions::CloseWorkspace);
+        assert_eq!(dialog_title(cx), None);
+        root.read_with(cx, |r, _| assert_eq!(r.ws.len(), 1));
+    }
+
+    #[gpui::test]
     fn workspaces_create_switch_reveal_and_close(cx: &mut TestAppContext) {
         let (root, cx) = open(cx, quiet_config());
         let p0 = focused(&root, cx);
@@ -1735,7 +1759,13 @@ pub(crate) mod tests {
         root.read_with(cx, |r, _| assert_eq!(r.ws.active, 0));
         cx.dispatch_action(crate::actions::ActivateWorkspace2);
         root.read_with(cx, |r, _| assert_eq!(r.ws.active, 1));
+        // Closing asks even when nothing runs (`app.confirm_close_workspace`).
         cx.dispatch_action(crate::actions::CloseWorkspace);
+        assert_eq!(dialog_title(cx).as_deref(), Some("Close workspace “work”?"));
+        cx.simulate_keystrokes("escape");
+        root.read_with(cx, |r, _| assert_eq!(r.ws.len(), 2));
+        cx.dispatch_action(crate::actions::CloseWorkspace);
+        cx.simulate_keystrokes("enter");
         root.read_with(cx, |r, _| {
             assert_eq!(r.ws.len(), 1);
             assert_eq!(r.focused_pane_id(), Some(p0));

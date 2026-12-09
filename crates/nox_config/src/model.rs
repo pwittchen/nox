@@ -423,6 +423,8 @@ pub struct AppConfig {
     pub confirm_close: bool,
     /// Ask before quitting nox even when nothing is running.
     pub confirm_quit: bool,
+    /// Ask before closing a workspace even when nothing is running in it.
+    pub confirm_close_workspace: bool,
     pub quit_when_last_tab_closed: bool,
     pub dock_bounce_on_bell: bool,
     pub check_for_updates: bool,
@@ -437,6 +439,7 @@ impl Default for AppConfig {
             restore_session: true,
             confirm_close: true,
             confirm_quit: true,
+            confirm_close_workspace: true,
             quit_when_last_tab_closed: true,
             dock_bounce_on_bell: true,
             check_for_updates: true,

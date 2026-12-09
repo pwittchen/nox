@@ -227,7 +227,7 @@
           <li><kbd>⌃⌘1</kbd>…<kbd>⌃⌘9</kbd> go to workspace N, <kbd>⌃⌘[</kbd> / <kbd>⌃⌘]</kbd> cycle, <kbd>⌃⌘\</kbd> toggles between the last two.</li>
           <li>Clicking a notification or an agent in the <a href="#agents-panel">agents panel</a> switches too.</li>
         </ul>
-        <p>Each workspace remembers its active tab, focused pane, maximized pane and scroll positions. Rename it, give it a color or change its root from the chip menu or the palette; reorder workspaces by dragging them in the sidebar. <kbd>⌃⌘W</kbd> closes a workspace (asking first if anything is running); closing its last tab closes it too (<code>workspaces.close_when_empty</code>).</p>
+        <p>Each workspace remembers its active tab, focused pane, maximized pane and scroll positions. Rename it, give it a color or change its root from the chip menu or the palette; reorder workspaces by dragging them in the sidebar. <kbd>⌃⌘W</kbd> closes a workspace, asking first (turn the question off for idle workspaces with <code>app.confirm_close_workspace</code>; it still asks if anything is running); closing its last tab closes it too (<code>workspaces.close_when_empty</code>).</p>
         <p>The first tab starts in the workspace root. Later tabs start in the focused pane's directory, or always in the root with <code>workspaces.new_tab_cwd = "root"</code>.</p>
       </section>
 
@@ -620,6 +620,7 @@ integration = true           # OSC 7 / OSC 133 snippets for zsh, bash, fish
 restore_session = true
 confirm_close = true          # ask before closing running processes
 confirm_quit = true           # ask before quitting, even when nothing runs
+confirm_close_workspace = true  # ask before closing a workspace, even when idle
 quit_when_last_tab_closed = true
 dock_bounce_on_bell = true
 check_for_updates = true      # daily check against GitHub Releases
