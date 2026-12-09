@@ -17,6 +17,7 @@ cargo audit                                       # advisories; accepted ones in
 cargo fmt --all                                   # rustfmt.toml: max_width 110
 cargo bench -p nox_terminal                       # parser / encoder benches
 scripts/test.sh [steps] [-v] [--coverage]         # CI checks locally + summary table
+scripts/dev_drive.sh start|type|key|click|shot|cli|stop  # drive a debug build (UI tests)
 scripts/bundle.sh                                 # dist/nox.app (ad-hoc signed)
 scripts/release/make_dmg.sh                       # dist/nox-macos-aarch64.dmg
 ```
@@ -38,11 +39,24 @@ or locally with a comment.
 
 ## Running the app safely
 
-- Use `NOX_HOME=<scratch dir>` to run with a separate config, session and socket, never the
-  user's `~/.nox`.
-- The user may have their own `nox-app` running. Don't `pkill nox-app`; kill only the PID you
-  started, and only send synthetic keystrokes / clicks to that PID (check the frontmost
-  process's PID, not its name).
+The user usually runs the agent that develops nox **inside the installed release app**
+(`/Applications/nox.app`). Driving that app (keystrokes, clicks, AppleScript, launching, quitting
+or killing it, `nox` CLI calls) breaks their session. So:
+
+- All clickable / integration / UI testing goes through `scripts/dev_drive.sh`, on the debug build
+  from this checkout: `start` (build, launch with a scratch `NOX_HOME`, print the PID), `type`,
+  `key`, `click`, `shot`, `cli`, `stop`. Each input first activates that PID and sends nothing if
+  another process is frontmost. Never send synthetic input any other way.
+- Never run, open, focus, quit or test the release app, and never target nox by name or bundle id
+  in AppleScript / `open`: the dev bundle is also named "nox", so names are ambiguous. Use PIDs.
+- Shells in a nox pane inherit `NOX_SOCKET` / `NOX_TOKEN`, which win over `NOX_HOME`: a bare
+  `target/debug/nox …` talks to the user's app. Use `scripts/dev_drive.sh cli …`.
+- Starting the app by hand needs `NOX_HOME=<scratch dir>`, so it doesn't share `~/.nox`
+  (config, session, socket) with the user's app.
+- Don't `pkill` / `killall` nox; kill only the PID you started (`scripts/dev_drive.sh stop`).
+- `.claude/hooks/guard_release_app.py` (a `PreToolUse` hook in `.claude/settings.json`) blocks
+  Bash commands that break these rules. Don't work around it; if it blocks something legitimate,
+  tell the user.
 
 ## GPUI pitfalls (each of these has crashed the app before)
 
