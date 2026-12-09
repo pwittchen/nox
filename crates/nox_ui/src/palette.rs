@@ -54,6 +54,8 @@ pub struct PaletteItem {
     pub icon_color: Option<Hsla>,
     /// A status dot / color swatch before the label.
     pub dot: Option<Hsla>,
+    /// A color swatch (rounded square) before the dot, e.g. a workspace's color.
+    pub swatch: Option<Hsla>,
     /// Extra text matched by the filter but not shown.
     pub keywords: Option<String>,
     /// A non-selectable group header.
@@ -88,6 +90,11 @@ impl PaletteItem {
     #[must_use]
     pub fn dot(mut self, c: Option<Hsla>) -> Self {
         self.dot = c;
+        self
+    }
+    #[must_use]
+    pub fn swatch(mut self, c: Option<Hsla>) -> Self {
+        self.swatch = c;
         self
     }
     #[must_use]
@@ -336,6 +343,7 @@ impl Palette {
             .when(selected, |d| d.bg(theme.text.opacity(0.08)))
             .hover(|s| s.bg(theme.text.opacity(0.05)))
             .on_click(cx.listener(move |this, _, window, cx| this.run_index(pos, window, cx)))
+            .children(item.swatch.map(|c| div().size(px(10.)).rounded(px(3.)).bg(c).flex_none()))
             .children(item.dot.map(|c| div().size(px(8.)).rounded_full().bg(c).flex_none()))
             .children(item.icon.clone().map(|p| {
                 gpui::svg()

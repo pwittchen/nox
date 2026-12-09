@@ -458,6 +458,9 @@ fn open_workspace_switcher(r: &mut Root, w: &mut Window, cx: &mut Context<Root>)
     let this = cx.entity().downgrade();
     let theme = Theme::global(cx).clone();
     let mut items = Vec::new();
+    // Once any workspace has a color, every row gets a swatch (muted when unset) next to its
+    // status dot, so the color stays visible while agents run.
+    let any_color = r.ws.list.iter().any(|ws| ws.color.as_deref().and_then(|c| theme.named(c)).is_some());
     for (i, ws) in r.ws.list.iter().enumerate() {
         let mut counts = [0usize; 3];
         for t in &ws.tabs {
@@ -484,14 +487,18 @@ fn open_workspace_switcher(r: &mut Root, w: &mut Window, cx: &mut Context<Root>)
             || if ws.root_missing { "root missing".into() } else { "no root".into() },
             |p| nox_terminal::process::tildify(p),
         );
-        let swatch = ws.color.as_deref().and_then(|c| theme.named(c)).or(Some(theme.text_muted.opacity(0.4)));
+        let muted = theme.text_muted.opacity(0.4);
+        let color = ws.color.as_deref().and_then(|c| theme.named(c));
         let status = crate::chrome::status_dot(&theme, r.workspace_status(ws, cx));
+        let (swatch, dot) =
+            if any_color { (Some(color.unwrap_or(muted)), status) } else { (None, status.or(Some(muted))) };
         let this = this.clone();
         items.push(
             PaletteItem::new(ws.name.clone())
                 .detail(root_dir)
                 .hint(if hint.is_empty() { format!("⌃⌘{}", i + 1) } else { hint.join(" · ") })
-                .dot(status.or(swatch))
+                .swatch(swatch)
+                .dot(dot)
                 .on_select(move |window, cx| {
                     let _ = this.update(cx, |r, cx| r.switch_workspace(i, window, cx));
                 }),

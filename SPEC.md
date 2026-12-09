@@ -660,8 +660,9 @@ tabs and splits, and the agent sessions that were running in them.
     Dropping a folder on the Dock icon or on the workspace chip too.
   - From a project file, when the folder has `.nox/workspace.toml` (see 4.7).
 - **Switch**: the workspace chip menu or sidebar header, **Switch Workspace…** (`⌘P`: a palette
-  listing workspaces with color, root, status dot and the number of agents per state, fuzzy
-  filtered by name and root), `⌃⌘1…⌃⌘9` (workspace N), `⌃⌘[` / `⌃⌘]` (previous / next,
+  listing workspaces with root, status dot and the number of agents per state, fuzzy filtered by
+  name and root; once any workspace has a color, every row also shows a color swatch, muted
+  for workspaces without one), `⌃⌘1…⌃⌘9` (workspace N), `⌃⌘[` / `⌃⌘]` (previous / next,
   wrapping), clicking a notification or an entry in the agents panel (7.11, 7.12). The previous
   workspace is one `⌃⌘\` away (toggles between the last two).
 - Each workspace remembers its active tab, focused pane, maximize state and scroll positions;
