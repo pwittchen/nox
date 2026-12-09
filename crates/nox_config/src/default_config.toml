@@ -14,6 +14,7 @@ focus_follows_mouse = false
 focus_click_through = false
 window_padding = 6           # px between the window edge and the pane card
 show_git_branch = true       # branch of the pane's cwd in pane headers and sidebar rows (SPEC.md §7.12)
+transparency = true          # blurred desktop shows through the title bar, tab bar and sidebar
 
 [tabs]
 position = "top"             # "top" | "bottom" | "left"; top/bottom: tab bar (sidebar via ⌘\)

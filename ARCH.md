@@ -208,6 +208,15 @@ PTY ─▶ reader thread: poll + read 64 KiB ─▶ OscSniffer (OSC 7/133/9/777,
   `font.size_applies_to = "pane"`); ⌘0 resets to `font.size`. They don't write the config.
 - **Agent hooks**: "Install Agent Hooks…" writes Claude Code hooks; Codex and Gemini CLI hook
   installers are not implemented yet.
+- **Transparency** (SPEC §9): `window_bg::apply` switches the window between
+  `WindowBackgroundAppearance::Opaque` and `Transparent` when it opens, on theme changes and on
+  every `Settings` change; when transparent, `nox_mac::set_window_vibrancy` puts a native
+  sidebar-material `NSVisualEffectView` (appearance from the theme's variant) under GPUI's
+  drawing. Not GPUI's `Blurred`: its blur view strips the material's tint and saturation, which
+  washed a dark theme out to grey over a light desktop. `window_bg::chrome_bg` gives the
+  (alpha) chrome color, `chrome_theme` the theme with a stronger `text-muted`, and
+  `inactive_text` the undimmed color of inactive tab / sidebar rows. Only the window root paints the chrome color (the title bar, sidebar and bottom bar paint none of their own), so
+  the alpha never stacks; the pane card stays opaque.
 - **Window dragging**: GPUI 0.2.2's `start_window_move` does nothing on macOS, and `AppKit`
   moves a transparent-titlebar window for any drag in the title-bar band, which swallowed tab
   drags. `window_bg::take_over_window_drag` switches the main window's content view to a runtime

@@ -164,6 +164,11 @@ impl Root {
                 this.on_theme_changed(window, cx);
             }
         }));
+        // `ui.transparency` / Reduce Transparency switch the native window between opaque and
+        // blurred (SPEC §9); the colors themselves follow on the re-render.
+        subs.push(cx.observe_global_in::<Settings>(window, |_, window, cx| {
+            crate::window_bg::apply(window, Theme::global(cx), Settings::global(cx));
+        }));
         subs.push(cx.observe_window_activation(window, |this: &mut Self, window, cx| {
             this.window_active = window.is_window_active();
             if this.window_active {
@@ -1113,7 +1118,7 @@ impl Root {
                 }
             });
         }
-        crate::window_bg::apply(window, &theme);
+        crate::window_bg::apply(window, &theme, Settings::global(cx));
         window.refresh();
         cx.notify();
     }

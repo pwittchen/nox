@@ -2291,7 +2291,8 @@ impl Render for Pane {
             .flex()
             .flex_col()
             .relative()
-            .bg(theme.bg)
+            // No background of its own: the rounded pane card under it paints `bg`. A square fill
+            // here would poke out of the card's corners (GPUI clips children to a rectangle).
             .on_action(cx.listener(Self::copy))
             .on_action(cx.listener(Self::paste))
             .on_action(cx.listener(Self::select_all))
@@ -2364,7 +2365,11 @@ impl Render for Pane {
                     .children(spawn_err),
             )
             .children(find_bar)
-            .when(!focused && dim > 0.0, |d| d.child(div().absolute().inset_0().bg(theme.bg.opacity(dim))))
+            .when(!focused && dim > 0.0, |d| {
+                // Rounded like the inside of the card, so a pane in a card corner stays rounded.
+                let veil = div().absolute().inset_0().rounded(px(crate::chrome::CARD_RADIUS - 1.));
+                d.child(veil.bg(theme.bg.opacity(dim)))
+            })
     }
 }
 

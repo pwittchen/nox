@@ -306,6 +306,7 @@ fn from_table(root: &Table, notices: &mut Vec<Notice>) -> Config {
         s.bool("focus_click_through", &mut u.focus_click_through);
         s.int("window_padding", &mut u.window_padding);
         s.bool("show_git_branch", &mut u.show_git_branch);
+        s.bool("transparency", &mut u.transparency);
         s.finish();
     }
     {

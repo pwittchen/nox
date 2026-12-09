@@ -99,7 +99,7 @@ pub fn icon_button(id: impl Into<SharedString>, icon: &'static str, theme: &Them
 }
 
 pub fn render_root(root: &mut Root, window: &mut Window, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let settings = Settings::global(cx).clone();
     let pos = settings.config.tabs.position;
     let pad = settings.config.ui.window_padding as f32;
@@ -132,7 +132,7 @@ pub fn render_root(root: &mut Root, window: &mut Window, cx: &mut Context<Root>)
         .relative()
         .flex()
         .flex_col()
-        .bg(theme.bg_sidebar)
+        .bg(crate::window_bg::chrome_bg(&theme, &settings))
         .text_color(theme.text)
         .font_family(settings.ui_font.clone())
         .text_size(px(13.))
@@ -242,7 +242,7 @@ fn strip_tail(root: &Root, id: &'static str, grab: bool, cx: &mut Context<Root>)
 }
 
 fn render_titlebar(root: &mut Root, window: &mut Window, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let pos = Settings::global(cx).config.tabs.position;
     let h = root.titlebar_height(cx);
     let full_screen = window.is_fullscreen();
@@ -256,7 +256,7 @@ fn render_titlebar(root: &mut Root, window: &mut Window, cx: &mut Context<Root>)
         .pl(px(lights))
         .pr(px(8.))
         .gap_2()
-        .bg(theme.bg_sidebar)
+        // The root under it paints the chrome background (see `window_bg::chrome_bg`).
         .on_mouse_down(MouseButton::Left, on_titlebar_press);
     match pos {
         nox_config::TabsPosition::Bottom => {
@@ -286,7 +286,7 @@ fn sidebar_toggle(root: &Root, theme: &Theme, cx: &mut Context<Root>) -> AnyElem
 }
 
 fn title_bar_buttons(cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     div()
         .flex()
         .flex_none()
@@ -317,7 +317,7 @@ fn title_bar_buttons(cx: &mut Context<Root>) -> AnyElement {
 }
 
 fn render_workspace_chip(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let ws = root.ws.active();
     let swatch = ws.color.as_deref().and_then(|c| theme.named(c)).unwrap_or(theme.text_muted.opacity(0.5));
     // A dot when another workspace needs attention.
@@ -392,7 +392,7 @@ fn render_workspace_chip(root: &mut Root, cx: &mut Context<Root>) -> AnyElement 
 }
 
 fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let ws = &root.ws.list[ws_idx];
     let tab = &ws.tabs[index];
     let tab_id = tab.id;
@@ -410,7 +410,7 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
     } else if active {
         theme.text
     } else {
-        theme.text_muted
+        crate::window_bg::inactive_text(&theme, Settings::global(cx))
     };
     let renaming = matches!(&root.rename, Some(r) if matches!(r.target, crate::root::RenameTarget::Tab(t) if t == tab_id));
     let zoomed = tab.maximized.is_some();
@@ -455,7 +455,11 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
                 .rounded_full()
                 .bg(c)
                 .border_1()
-                .border_color(if active { theme.bg_elevated } else { theme.bg_sidebar })
+                .border_color(if active {
+                    theme.bg_elevated
+                } else {
+                    crate::window_bg::chrome_bg(&theme, Settings::global(cx))
+                })
         }));
 
     // SPEC §5.2: with `tabs.title_tooltip`, a clipped title shows whole in a hint below the pill.
@@ -490,10 +494,14 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
         .rounded(px(6.))
         .text_size(px(12.))
         .cursor_pointer()
-        .when(active, |d| {
-            d.bg(theme.bg_elevated).border_1().border_color(theme.border).text_color(theme.text)
+        .when(active, |d| d.bg(theme.bg_elevated).text_color(theme.text))
+        .when(!active, |d| {
+            d.text_color(crate::window_bg::inactive_text(&theme, Settings::global(cx)))
+                .hover(|s| s.bg(theme.text.opacity(0.04)))
         })
-        .when(!active, |d| d.text_color(theme.text_muted).hover(|s| s.bg(theme.text.opacity(0.04))))
+        .when_some(crate::window_bg::tab_border(&theme, Settings::global(cx), active), |d, c| {
+            d.border_1().border_color(c)
+        })
         .child(icon_slot)
         .child(content)
         .when(zoomed, |d| {
@@ -666,7 +674,7 @@ fn strip_arrow(
 }
 
 fn render_tab_strip(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let w = root.ws.active;
     let active = root.ws.active().active_tab;
     let n = root.ws.active().tabs.len();
@@ -737,7 +745,7 @@ fn render_tab_strip(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
 }
 
 fn render_bottom_bar(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let tabs = root.tab_bar_shown(cx);
     let mut bar = div()
         .h(px(crate::root::BOTTOM_BAR_PX))
@@ -746,7 +754,6 @@ fn render_bottom_bar(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
         .items_center()
         .px(px(8.))
         .gap_2()
-        .bg(theme.bg_sidebar)
         .child(sidebar_toggle(root, &theme, cx));
     if tabs {
         bar = bar.child(render_workspace_chip(root, cx)).child(render_tab_strip(root, cx));
@@ -759,7 +766,7 @@ fn render_bottom_bar(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
 /// One tab row in the sidebar; `inset` adds the side margin rows inside a workspace block get
 /// from the block.
 fn sidebar_row(root: &Root, ws_idx: usize, index: usize, inset: bool, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let ws = &root.ws.list[ws_idx];
     let tab = &ws.tabs[index];
     let tab_id = tab.id;
@@ -805,11 +812,14 @@ fn sidebar_row(root: &Root, ws_idx: usize, index: usize, inset: bool, cx: &mut C
         .cursor_pointer()
         .text_size(px(12.))
         .when(active, |d| d.bg(theme.text.opacity(0.08)).text_color(theme.text))
-        .when(!active, |d| d.text_color(theme.text_muted).hover(|s| s.bg(theme.text.opacity(0.04))))
+        .when(!active, |d| {
+            d.text_color(crate::window_bg::inactive_text(&theme, Settings::global(cx)))
+                .hover(|s| s.bg(theme.text.opacity(0.04)))
+        })
         .child(div().pt(px(1.)).child(icon_element(
             &icon,
             14.,
-            if active { theme.text } else { theme.text_muted },
+            if active { theme.text } else { crate::window_bg::inactive_text(&theme, Settings::global(cx)) },
             cx,
         )))
         .child(div().flex().flex_col().flex_1().min_w(px(0.)).child(content).children(second.map(|s| {
@@ -873,7 +883,7 @@ fn sidebar_row(root: &Root, ws_idx: usize, index: usize, inset: bool, cx: &mut C
 /// into a disclosure chevron on hover that folds the group's tabs; a folded group shows its tab
 /// count. The row drags to reorder workspaces.
 fn sidebar_ws_header(root: &Root, ws_idx: usize, groups: bool, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let ws = &root.ws.list[ws_idx];
     let swatch = ws.color.as_deref().and_then(|c| theme.named(c)).unwrap_or(theme.text_muted.opacity(0.5));
     let status = root.workspace_status(ws, cx);
@@ -939,7 +949,10 @@ fn sidebar_ws_header(root: &Root, ws_idx: usize, groups: bool, cx: &mut Context<
         .font_weight(gpui::FontWeight::MEDIUM)
         .cursor_pointer()
         .when(active, |d| d.bg(theme.text.opacity(0.08)).text_color(theme.text))
-        .when(!active, |d| d.text_color(theme.text_muted).hover(|s| s.bg(theme.text.opacity(0.04))))
+        .when(!active, |d| {
+            d.text_color(crate::window_bg::inactive_text(&theme, Settings::global(cx)))
+                .hover(|s| s.bg(theme.text.opacity(0.04)))
+        })
         .child(lead)
         .child(
             div()
@@ -1004,7 +1017,7 @@ fn sidebar_ws_group(ws_idx: usize, rows: Vec<AnyElement>, pad: f32, cx: &mut Con
 
 /// One running agent in the sidebar's bottom section: icon, name, workspace and state.
 fn sidebar_agent_row(root: &Root, ws_idx: usize, pane: PaneId, cx: &mut Context<Root>) -> Option<AnyElement> {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let e = root.panes.get(&pane)?.read(cx);
     let state = match e.agent_state()? {
         nox_agents::AgentState::NeedsInput => "needs input",
@@ -1029,11 +1042,18 @@ fn sidebar_agent_row(root: &Root, ws_idx: usize, pane: PaneId, cx: &mut Context<
             .cursor_pointer()
             .text_size(px(12.))
             .when(focused, |d| d.bg(theme.text.opacity(0.08)).text_color(theme.text))
-            .when(!focused, |d| d.text_color(theme.text_muted).hover(|s| s.bg(theme.text.opacity(0.04))))
+            .when(!focused, |d| {
+                d.text_color(crate::window_bg::inactive_text(&theme, Settings::global(cx)))
+                    .hover(|s| s.bg(theme.text.opacity(0.04)))
+            })
             .child(div().pt(px(1.)).child(icon_element(
                 &icon,
                 14.,
-                if focused { theme.text } else { theme.text_muted },
+                if focused {
+                    theme.text
+                } else {
+                    crate::window_bg::inactive_text(&theme, Settings::global(cx))
+                },
                 cx,
             )))
             .child(
@@ -1071,7 +1091,7 @@ fn render_sidebar_agents(root: &Root, cx: &mut Context<Root>) -> Option<AnyEleme
     if !Settings::global(cx).config.tabs.sidebar_agents {
         return None;
     }
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let rows: Vec<AnyElement> =
         root.live_agents(cx).into_iter().filter_map(|(w, p)| sidebar_agent_row(root, w, p, cx)).collect();
     if rows.is_empty() {
@@ -1109,7 +1129,7 @@ fn render_sidebar_agents(root: &Root, cx: &mut Context<Root>) -> Option<AnyEleme
 }
 
 fn render_sidebar(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
-    let theme = Theme::global(cx).clone();
+    let theme = crate::window_bg::chrome_theme(cx);
     let width = root.sidebar_width(cx);
     let all = Settings::global(cx).config.tabs.sidebar_workspaces == nox_config::SidebarWorkspaces::All;
     let mut rows: Vec<AnyElement> = Vec::new();
@@ -1143,7 +1163,6 @@ fn render_sidebar(root: &mut Root, cx: &mut Context<Root>) -> AnyElement {
         .w(px(width))
         .h_full()
         .relative()
-        .bg(theme.bg_sidebar)
         .child(
             div()
                 .flex()
@@ -1269,14 +1288,18 @@ pub fn divider_hit(d: &nox_layout::Divider, hit: Rect) -> Stateful<Div> {
         })
 }
 
-/// The pane card: a rounded, bordered box for the pane layout.
+/// Corner radius of the pane card.
+pub const CARD_RADIUS: f32 = 10.;
+
+/// The pane card: a rounded, bordered box for the pane layout. It alone paints the terminal
+/// background; the panes on it paint none, so nothing square shows past its corners.
 #[must_use]
 pub fn card(theme: &Theme) -> Div {
     div()
         .flex_1()
         .min_h(px(0.))
         .relative()
-        .rounded(px(10.))
+        .rounded(px(CARD_RADIUS))
         .border_1()
         .border_color(theme.border)
         .bg(theme.bg)

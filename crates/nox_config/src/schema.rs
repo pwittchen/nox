@@ -232,6 +232,13 @@ fn build() -> Vec<SettingMeta> {
             "Branch of the pane's directory in pane headers and the sidebar.",
             Bool,
         ),
+        m(
+            Appearance,
+            "ui.transparency",
+            "Transparency",
+            "Let the blurred desktop show through the title bar, tab bar and sidebar; the terminal stays opaque.",
+            Bool,
+        ),
         // Tabs — [tabs]
         m(
             Tabs,

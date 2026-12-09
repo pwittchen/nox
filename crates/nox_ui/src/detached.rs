@@ -256,7 +256,7 @@ impl Root {
             let g = geom.clone();
             let r = root.clone();
             let opened = cx.open_window(opts, move |win, cx| {
-                crate::window_bg::apply(win, Theme::global(cx));
+                crate::window_bg::apply(win, Theme::global(cx), Settings::global(cx));
                 crate::window_bg::take_over_window_drag(win);
                 cx.new(|cx| DetachedWindow::new(&r, main, tab, g, win, cx))
             });
@@ -570,6 +570,12 @@ impl DetachedWindow {
                 this.sync(window, cx);
                 cx.notify();
             }),
+            cx.observe_global_in::<Settings>(window, |_, window, cx| {
+                crate::window_bg::apply(window, Theme::global(cx), Settings::global(cx));
+            }),
+            cx.observe_global_in::<Theme>(window, |_, window, cx| {
+                crate::window_bg::apply(window, Theme::global(cx), Settings::global(cx));
+            }),
             cx.observe_window_activation(window, move |this: &mut Self, window, cx| {
                 let active = window.is_window_active();
                 let tab = this.tab;
@@ -758,7 +764,7 @@ macro_rules! forward {
 
 impl Render for DetachedWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::global(cx).clone();
+        let theme = crate::window_bg::chrome_theme(cx);
         let settings = Settings::global(cx).clone();
         let base = div()
             .id("nox-detached")
@@ -767,7 +773,7 @@ impl Render for DetachedWindow {
             .size_full()
             .flex()
             .flex_col()
-            .bg(theme.bg_sidebar)
+            .bg(crate::window_bg::chrome_bg(&theme, &settings))
             .text_color(theme.text)
             .font_family(settings.ui_font.clone())
             .text_size(px(13.));

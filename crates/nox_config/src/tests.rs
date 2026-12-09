@@ -98,6 +98,27 @@ command_palette = ""
 }
 
 #[test]
+fn transparency_parses() {
+    assert!(Config::default().ui.transparency);
+    let (c, n) = load_from_str(
+        "[ui]
+transparency = false
+",
+    )
+    .unwrap();
+    assert!(n.is_empty(), "{n:?}");
+    assert!(!c.ui.transparency);
+    let (c, n) = load_from_str(
+        "[ui]
+transparency = \"full\"
+",
+    )
+    .unwrap();
+    assert!(n.iter().any(|n| n.key == "ui.transparency"), "{n:?}");
+    assert!(c.ui.transparency);
+}
+
+#[test]
 fn invalid_values_fall_back_with_notices() {
     let src = r#"
 [ui]

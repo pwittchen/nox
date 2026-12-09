@@ -1230,6 +1230,25 @@ bright-white = "#a6adc8"
   colors plus the 256-color cube and grayscale ramp precomputed) stored as a GPUI `Global`.
   Changing it replaces the global and refreshes all windows — live, for UI and every pane; the
   `NSWindow` background follows.
+- **Transparency** (`ui.transparency`, Settings → Appearance; on by default) lets a blur of the
+  desktop show through the window's chrome: the title bar / tab bar, the sidebar, the bottom bar
+  and the frame around the pane card. The terminal (pane card) stays opaque.
+  - The see-through chrome is the theme's `bg-sidebar` at a fixed 45 % opacity. Its secondary
+    text (`text-muted`: labels, icons, second lines) is moved halfway toward `text`, so it keeps
+    its contrast over any desktop. Inactive tabs, sidebar rows, workspace headers and agent rows
+    aren't dimmed at all (full `text` color); only the active one's highlight sets it apart.
+    Every tab pill in the tab bar gets an outline, so it stands out on the blurred background: a
+    soft hairline (`text` at 16 %) around inactive tabs, a clearer one (`text` at 28 %) around the
+    current tab. The
+    chrome (title bar, sidebar, bottom bar and the frame left, right and below the pane card) is
+    one continuous surface: it's painted once, so no part of it is more opaque than another.
+  - The window is clear over the macOS **sidebar** material (`NSVisualEffectView`,
+    behind-window blending, following the window's active state), in the appearance of the
+    theme's variant (dark / light Aqua), not the system's: a dark theme's material darkens a
+    light desktop and a light theme's lightens a dark one, so the window reads the same over any
+    background. Off: an opaque window whose `NSWindow` background is `bg`. Detached tab
+    windows follow the same setting.
+  - macOS **Reduce Transparency** turns it off (opaque window and colors) while it's on, live.
 - `terminal.minimum_contrast` (default `1.0`, off; e.g. `4.5`): when drawing, nox lightens or
   darkens a cell's foreground that is too close to its background.
 - `Switch Theme…` and `Switch Appearance…` (`⌘⇧L`) pickers in the palette, with live preview
@@ -1328,6 +1347,7 @@ focus_follows_mouse = false
 focus_click_through = false
 window_padding = 6           # px between the window edge and the pane card
 show_git_branch = true       # branch of the pane's cwd in pane headers and sidebar rows (see 7.12)
+transparency = true          # blurred desktop behind the title bar, tab bar and sidebar; see 9
 
 [tabs]
 position = "top"             # "top" | "bottom" | "left"; top/bottom: tab bar (sidebar via ⌘\)

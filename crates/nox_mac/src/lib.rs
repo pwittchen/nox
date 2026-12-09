@@ -274,6 +274,82 @@ pub unsafe fn set_window_background(ns_view: *mut c_void, r: f64, g: f64, b: f64
     }
 }
 
+/// Identifies the vibrancy view [`set_window_vibrancy`] adds, so a later call finds it.
+const VIBRANCY_ID: &str = "nox-vibrancy";
+
+/// Puts the macOS **sidebar** material (`NSVisualEffectView`, blending with what's behind the
+/// window) under the window's content, or takes it away. `dark` picks the material's appearance
+/// (dark / light Aqua) so it follows the theme's variant, not the system's: a dark material
+/// darkens a light desktop and a light one lightens a dark desktop, so the window reads the same
+/// over any background. The material follows the window's active state and dims like other apps'
+/// sidebars when the window is in the background. The window itself must be non-opaque (GPUI's
+/// `WindowBackgroundAppearance::Transparent`).
+///
+/// # Safety
+/// `ns_view` must be a valid `NSView` pointer (or null); call on the main thread.
+pub unsafe fn set_window_vibrancy(ns_view: *mut c_void, on: bool, dark: bool) {
+    if ns_view.is_null() {
+        return;
+    }
+    let (Some(effect_cls), Some(appearance_cls)) = (class("NSVisualEffectView"), class("NSAppearance"))
+    else {
+        return;
+    };
+    unsafe {
+        let view = ns_view.cast::<AnyObject>();
+        let window: *mut AnyObject = msg_send![view, window];
+        if window.is_null() {
+            return;
+        }
+        let content: *mut AnyObject = msg_send![window, contentView];
+        if content.is_null() {
+            return;
+        }
+        // The view added by an earlier call, if any.
+        let id = ns(VIBRANCY_ID);
+        let subviews: *mut NSArray<AnyObject> = msg_send![content, subviews];
+        let mut existing: *mut AnyObject = std::ptr::null_mut();
+        if !subviews.is_null() {
+            for sub in &*subviews {
+                let sub_id: *mut NSString = msg_send![&*sub, identifier];
+                if !sub_id.is_null() && (*sub_id).isEqualToString(&id) {
+                    existing = Retained::as_ptr(&sub).cast_mut();
+                    break;
+                }
+            }
+        }
+        if !on {
+            if !existing.is_null() {
+                let _: () = msg_send![existing, removeFromSuperview];
+            }
+            return;
+        }
+        let effect = if existing.is_null() {
+            let frame: objc2_foundation::NSRect = msg_send![content, bounds];
+            let alloc: *mut AnyObject = msg_send![effect_cls, alloc];
+            let effect: *mut AnyObject = msg_send![alloc, initWithFrame: frame];
+            // NSViewWidthSizable | NSViewHeightSizable
+            let _: () = msg_send![effect, setAutoresizingMask: 2u64 | 16u64];
+            // NSVisualEffectBlendingModeBehindWindow
+            let _: () = msg_send![effect, setBlendingMode: 0i64];
+            // NSVisualEffectMaterialSidebar
+            let _: () = msg_send![effect, setMaterial: 7i64];
+            // NSVisualEffectStateFollowsWindowActiveState
+            let _: () = msg_send![effect, setState: 0i64];
+            let _: () = msg_send![effect, setIdentifier: &*id];
+            // NSWindowBelow: under GPUI's drawing.
+            let _: () = msg_send![content, addSubview: effect, positioned: -1i64, relativeTo: std::ptr::null_mut::<AnyObject>()];
+            let _: () = msg_send![effect, release];
+            effect
+        } else {
+            existing
+        };
+        let name = ns(if dark { "NSAppearanceNameDarkAqua" } else { "NSAppearanceNameAqua" });
+        let appearance: *mut AnyObject = msg_send![appearance_cls, appearanceNamed: &*name];
+        let _: () = msg_send![effect, setAppearance: appearance];
+    }
+}
+
 // ---- window dragging -------------------------------------------------------------------------
 
 extern "C-unwind" fn refuse_window_move(_this: &AnyObject, _cmd: Sel) -> Bool {

@@ -144,6 +144,7 @@ pub struct UiConfig {
     pub focus_click_through: bool,
     pub window_padding: u32,
     pub show_git_branch: bool,
+    pub transparency: bool,
 }
 
 impl Default for UiConfig {
@@ -158,9 +159,14 @@ impl Default for UiConfig {
             focus_click_through: false,
             window_padding: 6,
             show_git_branch: true,
+            transparency: true,
         }
     }
 }
+
+/// How opaque the see-through chrome is with `ui.transparency` on: the theme color at 45 % tints
+/// the blurred desktop.
+pub const BACKGROUND_OPACITY: f32 = 0.45;
 
 /// `[tabs]`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
