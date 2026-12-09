@@ -166,7 +166,7 @@ const SCRIPTS = {
   cargo: [
     ["wait", 7600],
     ["cmd", "cargo test -p nox_terminal"],
-    ["out", '   <span class="g"><b>Compiling</b></span> nox_terminal v0.4.1'],
+    ["out", '   <span class="g"><b>Compiling</b></span> nox_terminal v0.5.0'],
     ["wait", 1100],
     ["out", '    <span class="g"><b>Finished</b></span> `test` profile in 3.41s'],
     ["out", '     <span class="g"><b>Running</b></span> unittests src/lib.rs'],

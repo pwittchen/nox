@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 — 2026-12-09
+
+- Update serde_json and serde to fix cargo audit advisories (e89ff5d)
+- Turn window transparency off by default (e2b43a0)
+- Keep AI agents from driving the user's running nox (e67d0ec)
+- Ask before closing a workspace even when nothing runs (b2dcd10)
+- Show workspace colors in the Switch Workspace palette (20cce8f)
+- Add a transparent window chrome setting (446b25d)
+- Remove the Product Hunt badge from the website and README (d970dac)
+- Add a second promo video to the website (eefe337)
+- Serve the docs at /docs/ in the website dev server (4ad87ea)
+- Trim the website's top menu to features, docs and install (8516c7f)
+- Link the other apps from the website footer (29861b9)
+- Link the website to the new demo video (0cd3658)
+
 ## 0.4.1 — 2026-12-04
 
 - Ask AppKit for the traffic-light size only on the main thread (42d18da)
