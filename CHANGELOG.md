@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 — 2026-12-11
+
+- Add Skills and Subagents pickers with a preview sheet (5b7d972)
+
 ## 0.5.0 — 2026-12-09
 
 - Update serde_json and serde to fix cargo audit advisories (e89ff5d)
