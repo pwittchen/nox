@@ -33,4 +33,8 @@
 - Source: https://github.com/pwittchen/nox
 - Specification: https://github.com/pwittchen/nox/blob/master/SPEC.md
 - Releases: https://github.com/pwittchen/nox/releases
-- Author: Piotr Wittchen, https://wittchen.io
+
+## Contact
+
+- [Email](mailto:piotr@wittchen.io): questions, feedback and bug reports
+- [Author's website](https://wittchen.io)

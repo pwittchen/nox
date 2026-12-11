@@ -187,6 +187,11 @@ The full reference is section 11 of the specification.
 - One terminal window; work is organized in workspaces, tabs and panes.
 - Not supported: plugins, tmux control mode, inline images (Sixel, Kitty graphics, iTerm `imgcat`), font ligatures.
 
-## Author
+## Contact & Support
 
-Piotr Wittchen — https://wittchen.io, https://github.com/pwittchen, piotr@wittchen.io. Available for contracts, project development and consulting.
+Piotr Wittchen, software engineer and creator of nox. Questions, feedback or bug reports: piotr@wittchen.io. I am available for contracts, project development and consulting.
+
+- Email: [piotr@wittchen.io](mailto:piotr@wittchen.io)
+- Website: [wittchen.io](https://wittchen.io)
+- GitHub: [github.com/pwittchen](https://github.com/pwittchen)
+- Source code: [github.com/pwittchen/nox](https://github.com/pwittchen/nox)
