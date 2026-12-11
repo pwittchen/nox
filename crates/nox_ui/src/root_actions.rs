@@ -19,9 +19,9 @@ use crate::actions::{
     NewAgentInWorktree, NewAgentTab, NewTab, NewWorkspace, NextAgent, NextPane, NextTab, NextWorkspace,
     OpenConfigFile, OpenFolderAsWorkspace, OpenSettings, PreviousPane, PreviousTab, PreviousWorkspace, Quit,
     RenamePane, RenameTab, RenameWorkspace, ResizePaneDown, ResizePaneLeft, ResizePaneRight, ResizePaneUp,
-    ResumeAllAgents, SendSelectionTo, SendText, SetWorkspaceColor, SplitHorizontal, SplitVertical,
-    SwitchAppearance, SwitchTab, SwitchTheme, SwitchWorkspace, TabsPositionBottom, TabsPositionLeft,
-    TabsPositionTop, ToggleFullScreen, ToggleMaximizePane, ToggleSidebar, Zoom,
+    ResumeAllAgents, SendSelectionTo, SendText, SetWorkspaceColor, Skills, SplitHorizontal, SplitVertical,
+    Subagents, SwitchAppearance, SwitchTab, SwitchTheme, SwitchWorkspace, TabsPositionBottom,
+    TabsPositionLeft, TabsPositionTop, ToggleFullScreen, ToggleMaximizePane, ToggleSidebar, Zoom,
 };
 use crate::palette::{Palette, PaletteItem, PaletteOptions, Source};
 use crate::pane::{PaneSpawn, Startup};
@@ -231,6 +231,14 @@ pub fn register(el: Stateful<Div>, cx: &mut Context<Root>) -> Stateful<Div> {
         on!(el, cx, CopyMcpSetupCommand, |r: &mut Root, w: &mut Window, cx| crate::features::copy_mcp_setup(
             r, w, cx
         ));
+    let el = on!(el, cx, Skills, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
+        let kind = nox_agents::skills::Kind::Skill;
+        crate::features::open_skills(r, kind, &nox_agents::skills::global_dir(kind), None, w, cx);
+    });
+    let el = on!(el, cx, Subagents, |r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
+        let kind = nox_agents::skills::Kind::Subagent;
+        crate::features::open_skills(r, kind, &nox_agents::skills::global_dir(kind), None, w, cx);
+    });
     let el = on!(el, cx, ResumeAllAgents, |r: &mut Root, w: &mut Window, cx| r.resume_all_agents(w, cx));
     let el = on!(el, cx, InstallCommandLineTool, |_r: &mut Root, w: &mut Window, cx: &mut Context<Root>| {
         crate::features::install_cli(w, cx);

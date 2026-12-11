@@ -36,6 +36,7 @@ pub mod icons;
 pub mod project;
 pub mod ratelimit;
 pub mod resume;
+pub mod skills;
 pub mod state;
 pub mod titles;
 

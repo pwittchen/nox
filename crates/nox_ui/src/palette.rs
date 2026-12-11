@@ -315,6 +315,17 @@ impl Palette {
         }
     }
 
+    /// The labels of the rows shown, headers included.
+    #[cfg(test)]
+    pub(crate) fn labels(&self) -> Vec<String> {
+        self.filtered.iter().map(|&i| self.items[i].label.to_string()).collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn selected_label(&self) -> Option<String> {
+        self.filtered.get(self.selected).map(|&i| self.items[i].label.to_string())
+    }
+
     fn render_row(&self, pos: usize, cx: &mut Context<Self>) -> AnyElement {
         let theme = Theme::global(cx).clone();
         let item = &self.items[self.filtered[pos]];

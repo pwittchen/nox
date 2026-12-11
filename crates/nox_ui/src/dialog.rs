@@ -1,20 +1,38 @@
 //! In-app sheets (SPEC §5.7): bold title, muted message, right-aligned buttons, the default
 //! button monochrome-filled and focused, `Esc` cancels, `Tab` cycles. Optional text fields
-//! (New Workspace, New Agent in Worktree…) and checkboxes (resume sheet).
+//! (New Workspace, New Agent in Worktree…) and checkboxes (resume sheet). A "reader" sheet is
+//! larger and shows a document in its detail box, scrolled with the keys (skill preview, §7.14).
 
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
-    KeyBinding, SharedString, Window, actions, div, prelude::*, px,
+    KeyBinding, ScrollHandle, SharedString, Window, actions, div, point, prelude::*, px,
 };
 
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme::Theme;
 
-actions!(nox_dialog, [DialogCancel, DialogConfirm, DialogNextButton, DialogPrevButton]);
+actions!(
+    nox_dialog,
+    [
+        DialogCancel,
+        DialogConfirm,
+        DialogNextButton,
+        DialogPrevButton,
+        DialogScrollUp,
+        DialogScrollDown,
+        DialogPageUp,
+        DialogPageDown,
+        DialogScrollTop,
+        DialogScrollBottom
+    ]
+);
 
 const CONTEXT: &str = "NoxDialog";
+
+/// One arrow-key step of the detail box.
+const SCROLL_STEP: f32 = 48.;
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
@@ -22,6 +40,12 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("enter", DialogConfirm, Some(CONTEXT)),
         KeyBinding::new("tab", DialogNextButton, Some(CONTEXT)),
         KeyBinding::new("shift-tab", DialogPrevButton, Some(CONTEXT)),
+        KeyBinding::new("up", DialogScrollUp, Some(CONTEXT)),
+        KeyBinding::new("down", DialogScrollDown, Some(CONTEXT)),
+        KeyBinding::new("pageup", DialogPageUp, Some(CONTEXT)),
+        KeyBinding::new("pagedown", DialogPageDown, Some(CONTEXT)),
+        KeyBinding::new("home", DialogScrollTop, Some(CONTEXT)),
+        KeyBinding::new("end", DialogScrollBottom, Some(CONTEXT)),
     ]);
 }
 
@@ -63,6 +87,9 @@ pub struct DialogView {
     pub default_button: usize,
     pub focused_button: usize,
     pub extra: Option<ExtraContent>,
+    /// A larger sheet whose detail box holds a document to read.
+    pub reader: bool,
+    detail_scroll: ScrollHandle,
     focus: FocusHandle,
     restore_focus: Option<FocusHandle>,
 }
@@ -87,6 +114,7 @@ pub struct DialogBuilder {
     checks: Vec<Check>,
     buttons: Vec<Button>,
     default_button: usize,
+    reader: bool,
 }
 
 impl DialogBuilder {
@@ -99,6 +127,7 @@ impl DialogBuilder {
             checks: vec![],
             buttons: vec![],
             default_button: 0,
+            reader: false,
         }
     }
     #[must_use]
@@ -110,6 +139,12 @@ impl DialogBuilder {
     #[must_use]
     pub fn detail(mut self, d: impl Into<String>) -> Self {
         self.detail = Some(d.into());
+        self
+    }
+    /// A larger sheet for reading the detail text: wider, with a taller detail box.
+    #[must_use]
+    pub fn reader(mut self) -> Self {
+        self.reader = true;
         self
     }
     #[must_use]
@@ -184,6 +219,8 @@ impl DialogBuilder {
                 default_button: self.default_button,
                 focused_button: self.default_button,
                 extra: None,
+                reader: self.reader,
+                detail_scroll: ScrollHandle::new(),
                 focus,
                 restore_focus: restore,
             }
@@ -280,6 +317,24 @@ impl DialogView {
             window.focus(&self.focus);
             cx.notify();
         }
+    }
+
+    /// Scroll the detail box by `dy` pixels (positive = down), within its content.
+    fn scroll_detail(&mut self, dy: f32, cx: &mut Context<Self>) {
+        let max = f32::from(self.detail_scroll.max_offset().height);
+        let y = (f32::from(self.detail_scroll.offset().y) - dy).clamp(-max, 0.);
+        self.detail_scroll.set_offset(point(px(0.), px(y)));
+        cx.notify();
+    }
+
+    fn page(&self) -> f32 {
+        (f32::from(self.detail_scroll.bounds().size.height) - SCROLL_STEP).max(SCROLL_STEP)
+    }
+
+    /// How far the detail box is scrolled down, in pixels.
+    #[cfg(test)]
+    pub(crate) fn detail_scrolled(&self) -> f32 {
+        -f32::from(self.detail_scroll.offset().y)
     }
 }
 
@@ -394,6 +449,14 @@ impl Render for DialogView {
             })
             .collect();
         let extra = self.extra.clone().map(|f| f(window, cx));
+        // A reader sheet takes what the window has: up to 620 px wide, and as tall as fits
+        // below the sheet's top offset; its detail box gives way to the rest.
+        let view = window.viewport_size();
+        let (width, max_h, detail_h) = if self.reader {
+            ((f32::from(view.width) - 32.).clamp(280., 620.), (f32::from(view.height) - 100.).max(240.), 420.)
+        } else {
+            (440., 560., 220.)
+        };
         div()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
@@ -401,8 +464,14 @@ impl Render for DialogView {
             .on_action(cx.listener(Self::confirm))
             .on_action(cx.listener(Self::next))
             .on_action(cx.listener(Self::prev))
-            .w(px(440.))
-            .max_h(px(560.))
+            .on_action(cx.listener(|this, _: &DialogScrollUp, _, cx| this.scroll_detail(-SCROLL_STEP, cx)))
+            .on_action(cx.listener(|this, _: &DialogScrollDown, _, cx| this.scroll_detail(SCROLL_STEP, cx)))
+            .on_action(cx.listener(|this, _: &DialogPageUp, _, cx| this.scroll_detail(-this.page(), cx)))
+            .on_action(cx.listener(|this, _: &DialogPageDown, _, cx| this.scroll_detail(this.page(), cx)))
+            .on_action(cx.listener(|this, _: &DialogScrollTop, _, cx| this.scroll_detail(f32::MIN, cx)))
+            .on_action(cx.listener(|this, _: &DialogScrollBottom, _, cx| this.scroll_detail(f32::MAX, cx)))
+            .w(px(width))
+            .max_h(px(max_h))
             .flex()
             .flex_col()
             .gap_3()
@@ -420,16 +489,23 @@ impl Render for DialogView {
             .children(self.detail.clone().map(|d| {
                 div()
                     .id("dialog-detail")
-                    .max_h(px(220.))
+                    .max_h(px(detail_h))
+                    .min_h(px(60.))
                     .overflow_y_scroll()
+                    .track_scroll(&self.detail_scroll)
                     .p(px(8.))
                     .rounded(px(6.))
                     .bg(theme.bg)
                     .border_1()
                     .border_color(theme.border)
                     .font_family(crate::settings_state::Settings::global(cx).term_font.family.clone())
-                    .text_size(px(11.))
-                    .children(d.lines().map(|l| div().child(l.to_string())).collect::<Vec<_>>())
+                    .text_size(px(if self.reader { 12. } else { 11. }))
+                    // An empty line still takes a line's height.
+                    .children(
+                        d.lines()
+                            .map(|l| div().child(if l.is_empty() { " ".to_string() } else { l.to_string() }))
+                            .collect::<Vec<_>>(),
+                    )
             }))
             .children(fields)
             .children(checks)

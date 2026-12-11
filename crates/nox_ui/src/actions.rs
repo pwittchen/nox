@@ -77,6 +77,8 @@ actions!(
         SendSelectionTo,
         InstallAgentHooks,
         CopyMcpSetupCommand,
+        Skills,
+        Subagents,
         ResumeAllAgents,
         InstallCommandLineTool,
         // Terminal.
@@ -393,6 +395,8 @@ pub fn menus() -> Vec<Menu> {
             items: vec![
                 MenuItem::action("Install Agent Hooks…", InstallAgentHooks),
                 MenuItem::action("Copy MCP Setup Command", CopyMcpSetupCommand),
+                MenuItem::action("Skills…", Skills),
+                MenuItem::action("Subagents…", Subagents),
             ],
         },
     ]
@@ -444,6 +448,8 @@ pub fn palette_commands() -> Vec<(&'static str, Box<dyn Action>)> {
         ("Send Selection to…", Box::new(SendSelectionTo)),
         ("Install Agent Hooks…", Box::new(InstallAgentHooks)),
         ("Copy MCP Setup Command", Box::new(CopyMcpSetupCommand)),
+        ("Skills…", Box::new(Skills)),
+        ("Subagents…", Box::new(Subagents)),
         ("Install Command Line Tool…", Box::new(InstallCommandLineTool)),
         ("Find…", Box::new(Find)),
         ("Clear Buffer", Box::new(ClearBuffer)),

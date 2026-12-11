@@ -23,8 +23,8 @@ use crate::actions::{
     AgentsPanel, BringTabBack, ClosePane, CloseTab, CommandPalette, EqualizePanes, FocusPaneDown,
     FocusPaneLeft, FocusPaneRight, FocusPaneUp, FontBigger, FontReset, FontSmaller, MoveTabToNewWindow,
     NewAgentTab, NewTab, NewWorkspace, NextAgent, NextPane, PreviousPane, ROOT, RenameTab, ResizePaneDown,
-    ResizePaneLeft, ResizePaneRight, ResizePaneUp, SplitHorizontal, SplitVertical, SwitchTab,
-    SwitchWorkspace, ToggleMaximizePane,
+    ResizePaneLeft, ResizePaneRight, ResizePaneUp, Skills, SplitHorizontal, SplitVertical, Subagents,
+    SwitchTab, SwitchWorkspace, ToggleMaximizePane,
 };
 use crate::pane::Pane;
 use crate::root::{DIVIDER_PX, LayoutOp, Root, TITLEBAR_SLIM_PX, TRAFFIC_LIGHTS_PX};
@@ -900,7 +900,9 @@ impl Render for DetachedWindow {
             SwitchTab,
             SwitchWorkspace,
             AgentsPanel,
-            NextAgent
+            NextAgent,
+            Skills,
+            Subagents
         );
         let el = forward!(el, cx, false, FontBigger, FontSmaller, FontReset);
         el.child(titlebar).child(

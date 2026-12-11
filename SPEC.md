@@ -452,7 +452,7 @@ keeps the toggle and the buttons.
 - Lists every command in 10 (keyboard shortcuts), plus `Switch Theme…`, `Switch Appearance…`,
   `Switch Tab…` (all tabs of all workspaces, filter by title/cwd/workspace), `Switch
   Workspace…`, `Rename Workspace…`, `Set Workspace Color…`, `New Agent in Worktree…`, `Install
-  Agent Hooks…`, `Copy MCP Setup Command`, `Install Command Line Tool…`, `Move Tab to New Window`,
+  Agent Hooks…`, `Copy MCP Setup Command`, `Skills…`, `Subagents…` (7.14), `Install Command Line Tool…`, `Move Tab to New Window`,
   `Bring Tab Back` (6.8) and `Tabs Position: Top / Bottom / Left`.
 - Theme and appearance pickers live-preview the highlighted choice; `Esc` restores, `↵` applies
   and saves to config.
@@ -467,6 +467,9 @@ keeps the toggle and the buttons.
   (see 4.7); resuming agents on launch (see 7.12). A sheet opens over the window that asked for
   it: one started from Settings (e.g. Install Agent Hooks…) shows in the Settings window, not
   behind it in the main window.
+- A sheet can show monospace detail text (git output, a diff, a list of commands) in a scrolling
+  box; `↑` / `↓`, `Page Up` / `Page Down`, `Home` / `End` scroll it. A **reader** sheet (skill /
+  subagent preview, 7.14) is wider (up to 620 px) with a taller box, both limited by the window's size.
 - Non-blocking notices (toast, bottom-right of the window, 4 s): config parse errors, invalid
   values, unknown theme, shell failed to start (with the error), font not found.
 
@@ -1132,6 +1135,30 @@ text between them. Everything goes through nox and stays visible to the user.
   user gets a notice naming the pane.
 - `read` is limited to the caller's scope; `spawn` runs as the user, like any new tab, in the
   caller's workspace only.
+
+### 7.14 Skills and subagents
+- **Skills…** and **Subagents…** (palette, Help menu) list the Claude Code skills / subagents
+  available where the focused pane is, each in a picker like the palette (5.6), in two groups.
+  (Subagents are Claude Code's own agent definitions; the name keeps them apart from the agents
+  nox runs in panes, 7.12.)
+  - **Project**: those in `.claude/skills` (subagents: `.claude/agents`) of the pane's working
+    directory and of every directory above it up to the repository root (the first one holding
+    `.git`); outside a repository only the working directory itself. With the same name in two
+    of them the nearer one is listed.
+  - **Global**: the user's own, in `~/.claude/skills` / `~/.claude/agents` (below
+    `$CLAUDE_CONFIG_DIR` when set).
+- A skill is a directory with a `SKILL.md`, directly in the skills directory or up to two
+  directories deeper (synced skills). A subagent is a `.md` file in the agents directory or up
+  to two directories deeper. Each row shows the name and description from the file's front
+  matter (without a `name`: the skill's directory name, the subagent's file name without
+  `.md`); the filter also matches the path. A group without entries says so.
+- `↵` opens a preview: a reader sheet (5.7) over the terminal with the name, the description
+  and path, and the Markdown of the file without the front matter, as plain monospace text (at
+  most 2000 lines), scrolled with the wheel or the keys. `↵` (**Back to List**) returns to the
+  picker with that entry highlighted, **Copy Path** copies the file's path, `Esc` (**Close**)
+  closes.
+- Read-only: nox never changes or runs a skill or subagent. Those that come from plugins or
+  managed settings, and Claude Code's built-in subagents, are not listed.
 
 ## 8. Performance Design
 

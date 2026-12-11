@@ -67,7 +67,8 @@ crates/
 │                   grapheme-aware input (emoji clusters)
 ├── nox_layout/     workspaces → tabs → split trees, geometry, navigation, session file (pure data)
 ├── nox_agents/     process icons + agent detection, agent state machine, message bus, claims,
-│                   rate limiter, git HEAD / worktrees, project files + trust, hooks, resume plans
+│                   rate limiter, git HEAD / worktrees, project files + trust, hooks, resume plans,
+│                   Claude Code skill / subagent discovery (`skills.rs`)
 ├── nox_ipc/        control-socket protocol, server (token auth, deferred responders), client
 ├── nox_config/     config model, lenient loading, comment-preserving writes, watcher, schema
 ├── nox_theme/      colors, theme files (bundled from themes/), contrast helpers, 256-color table

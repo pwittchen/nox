@@ -1,6 +1,6 @@
 //! Workspace and agent features: open folder as workspace (with project files and trust),
-//! New Workspace, worktrees, tab moves, Install Agent Hooks, the command line tool
-//! (SPEC §4.7, §6.7, §7.12, §7.13).
+//! New Workspace, worktrees, tab moves, Install Agent Hooks, the command line tool, the skills
+//! picker (SPEC §4.7, §6.7, §7.12, §7.13, §7.14).
 
 use std::path::{Path, PathBuf};
 
@@ -673,6 +673,128 @@ pub fn copy_mcp_setup(root: &mut Root, window: &mut Window, cx: &mut Context<Roo
     root.open_palette(palette, window, cx);
 }
 
+/// The most lines of a skill / subagent file shown in the preview sheet.
+const SKILL_PREVIEW_LINES: usize = 2000;
+
+/// Skills… / Subagents… (SPEC §7.14): a picker over the Claude Code skills (or subagents) that
+/// apply in the focused pane's directory (the project's) and the user's own in `global`; `↵`
+/// previews one in a sheet. `preselect` is the file to highlight (coming back from its preview).
+pub fn open_skills(
+    root: &mut Root,
+    kind: nox_agents::skills::Kind,
+    global: &Path,
+    preselect: Option<&Path>,
+    window: &mut Window,
+    cx: &mut Context<Root>,
+) {
+    use nox_agents::skills::{Kind, Scope};
+    let (noun, no_project, no_global) = match kind {
+        Kind::Skill => ("skills", "No skills in this directory", "No global skills"),
+        Kind::Subagent => ("subagents", "No subagents in this directory", "No global subagents"),
+    };
+    let cwd = root.focused_pane().and_then(|p| p.read(cx).cwd.clone());
+    let skills = nox_agents::skills::discover(kind, cwd.as_deref(), global);
+    let this = cx.entity().downgrade();
+    let mut items = Vec::new();
+    let mut preselected = None;
+    let groups = [
+        (Scope::Project, "Project", cwd.as_deref(), no_project),
+        (Scope::Global, "Global", Some(global), no_global),
+    ];
+    for (scope, title, dir, none) in groups {
+        let dir = dir.map(nox_terminal::process::tildify);
+        items.push(PaletteItem::header(match &dir {
+            Some(d) => format!("{title} · {d}"),
+            None => title.to_string(),
+        }));
+        let mut any = false;
+        for skill in skills.iter().filter(|s| s.scope == scope) {
+            any = true;
+            if preselect == Some(skill.path.as_path()) {
+                preselected = Some(items.len());
+            }
+            let (this, skill2, global) = (this.clone(), skill.clone(), global.to_path_buf());
+            items.push(
+                PaletteItem::new(skill.name.clone())
+                    .detail(skill.description.clone())
+                    .hint(title.to_lowercase())
+                    .keywords(skill.path.to_string_lossy())
+                    .on_select(move |window, cx| {
+                        // After the palette is gone, so the sheet gives focus back to the pane.
+                        let (this, skill, global) = (this.clone(), skill2.clone(), global.clone());
+                        window.defer(cx, move |window, cx| {
+                            preview_skill(&this, kind, &skill, &global, window, cx);
+                        });
+                    }),
+            );
+        }
+        if !any {
+            items.push(PaletteItem::new(none).keywords(noun));
+        }
+    }
+    let items = std::rc::Rc::new(items);
+    let source: crate::palette::Source = std::rc::Rc::new(move |_, _| (*items).clone());
+    let palette = cx.new(|cx| {
+        Palette::new(
+            source,
+            PaletteOptions {
+                placeholder: format!("Search {noun}…").into(),
+                footer: "↑↓ navigate   ↵ preview   esc close".into(),
+                preselect: preselected,
+                ..Default::default()
+            },
+            window,
+            cx,
+        )
+    });
+    root.open_palette(palette, window, cx);
+}
+
+/// The preview sheet of one skill or subagent: its description, path and the Markdown of its
+/// file.
+fn preview_skill(
+    root: &gpui::WeakEntity<Root>,
+    kind: nox_agents::skills::Kind,
+    skill: &nox_agents::skills::Definition,
+    global: &Path,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let text = match std::fs::read_to_string(&skill.path) {
+        Ok(t) => t,
+        Err(e) => {
+            crate::toast::show(cx, format!("Can't read {}: {e}", skill.path.display()));
+            return;
+        }
+    };
+    let body = nox_agents::skills::parse(&text).body.replace('\t', "    ");
+    let mut lines: Vec<&str> = body.lines().take(SKILL_PREVIEW_LINES + 1).collect();
+    if lines.len() > SKILL_PREVIEW_LINES {
+        lines.truncate(SKILL_PREVIEW_LINES);
+        lines.push("…");
+    }
+    let shown = nox_terminal::process::tildify(&skill.path);
+    let message =
+        if skill.description.is_empty() { shown } else { format!("{}\n{shown}", skill.description) };
+    let (root, path, path2, global) =
+        (root.clone(), skill.path.clone(), skill.path.clone(), global.to_path_buf());
+    DialogBuilder::new(skill.name.clone())
+        .message(message)
+        .detail(if lines.is_empty() { "(empty)".to_string() } else { lines.join("\n") })
+        .reader()
+        .cancel("Close")
+        .button("Copy Path", move |_, _, cx| {
+            let p = path.to_string_lossy().into_owned();
+            cx.write_to_clipboard(ClipboardItem::new_string(p.clone()));
+            crate::toast::show(cx, format!("Copied: {p}"));
+        })
+        .button("Back to List", move |_, window, cx| {
+            let _ = root.update(cx, |r, cx| open_skills(r, kind, &global, Some(&path2), window, cx));
+        })
+        .default_last()
+        .show(window, cx);
+}
+
 /// Open config.toml in `$VISUAL` / `$EDITOR` in a new tab, else `open -t`.
 pub fn open_config_file(root: &mut Root, window: &mut Window, cx: &mut Context<Root>) {
     let path = nox_config::config_path();
@@ -1097,6 +1219,164 @@ panes = [{ command = "true two" }, {}]
         cx.simulate_keystrokes("enter");
         let text = cx.read_from_clipboard().and_then(|c| c.text());
         assert_eq!(text.as_deref(), Some("claude mcp add nox -- nox mcp"));
+    }
+
+    fn write_skill(skills_dir: &Path, name: &str, description: &str, body: &str) -> PathBuf {
+        let d = skills_dir.join(name);
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("SKILL.md");
+        std::fs::write(&f, format!("---\nname: {name}\ndescription: {description}\n---\n\n{body}")).unwrap();
+        f
+    }
+
+    use nox_agents::skills::Kind;
+
+    fn dialog(cx: &mut VisualTestContext) -> Entity<crate::dialog::DialogView> {
+        cx.update(|_, cx| cx.global::<crate::dialog::ActiveDialog>().0.as_ref().unwrap().0.clone())
+    }
+
+    #[gpui::test]
+    fn skills_picker_lists_project_and_global_skills_and_previews_one(cx: &mut TestAppContext) {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = canon(tmp.path());
+        let (global, project) = (base.join("home/.claude/skills"), base.join("proj"));
+        std::fs::create_dir_all(project.join(".git")).unwrap();
+        write_skill(&global, "weight", "Log weight.", "# Weight\n");
+        let body = (0..200).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
+        let deploy = write_skill(&project.join(".claude/skills"), "deploy", "Ship it.", &body);
+
+        let (root, cx) = open(cx, quiet_config());
+        let labels = |root: &Entity<Root>, cx: &mut VisualTestContext| {
+            let p = root.read_with(cx, |r, _| r.palette.as_ref().unwrap().0.clone());
+            cx.update(|_, cx| p.read(cx).labels())
+        };
+        root.update_in(cx, |r, w, cx| {
+            let pane = r.focused_pane().unwrap();
+            pane.update(cx, |p, _| p.cwd = Some(project.clone()));
+            open_skills(r, Kind::Skill, &global, None, w, cx);
+        });
+        assert_eq!(
+            labels(&root, cx),
+            [
+                format!("Project · {}", nox_terminal::process::tildify(&project)),
+                "deploy".into(),
+                format!("Global · {}", nox_terminal::process::tildify(&global)),
+                "weight".into(),
+            ]
+        );
+
+        // Enter previews the highlighted skill in a sheet over the terminal.
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        root.read_with(cx, |r, _| assert!(r.palette.is_none()));
+        assert_eq!(dialog_title(cx).as_deref(), Some("deploy"));
+        let view = dialog(cx);
+        view.read_with(cx, |v, _| {
+            assert!(v.reader);
+            let message = v.message.as_ref().unwrap();
+            assert!(message.starts_with("Ship it.\n") && message.ends_with("deploy/SKILL.md"), "{message}");
+            let detail = v.detail.as_deref().unwrap();
+            assert!(detail.starts_with("line 0\nline 1\n"), "front matter is not shown: {detail}");
+        });
+        // The keys scroll the document.
+        cx.simulate_keystrokes("down");
+        let step = view.read_with(cx, |v, _| v.detail_scrolled());
+        assert!(step > 0.);
+        cx.simulate_keystrokes("pagedown");
+        assert!(view.read_with(cx, |v, _| v.detail_scrolled()) > step);
+        cx.simulate_keystrokes("home");
+        assert_eq!(view.read_with(cx, |v, _| v.detail_scrolled()), 0.);
+
+        // Enter goes back to the list, with the skill still highlighted.
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(dialog_title(cx), None);
+        let p = root.read_with(cx, |r, _| r.palette.as_ref().unwrap().0.clone());
+        assert_eq!(cx.update(|_, cx| p.read(cx).selected_label()).as_deref(), Some("deploy"));
+
+        // Copy Path, from the preview of a filtered skill.
+        cx.simulate_input("weight");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(dialog_title(cx).as_deref(), Some("weight"));
+        cx.simulate_keystrokes("shift-tab enter");
+        let text = cx.read_from_clipboard().and_then(|c| c.text());
+        assert_eq!(text, Some(global.join("weight/SKILL.md").to_string_lossy().into_owned()));
+
+        // Esc closes the preview for good; a skill deleted meanwhile only shows a notice.
+        root.update_in(cx, |r, w, cx| open_skills(r, Kind::Skill, &global, Some(&deploy), w, cx));
+        std::fs::remove_file(&deploy).unwrap();
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(dialog_title(cx), None);
+        root.read_with(cx, |r, _| assert!(r.palette.is_none()));
+    }
+
+    #[gpui::test]
+    fn subagents_picker_lists_and_previews_agent_files(cx: &mut TestAppContext) {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = canon(tmp.path());
+        let (global, project) = (base.join("home/.claude/agents"), base.join("proj"));
+        std::fs::create_dir_all(project.join(".claude/agents")).unwrap();
+        std::fs::write(
+            project.join(".claude/agents/reviewer.md"),
+            "---\nname: reviewer\ndescription: Reviews code.\n---\nYou review code.\n",
+        )
+        .unwrap();
+        // A skill in the same project is not a subagent.
+        write_skill(&project.join(".claude/skills"), "deploy", "Ship it.", "x");
+
+        let (root, cx) = open(cx, quiet_config());
+        root.update_in(cx, |r, w, cx| {
+            let pane = r.focused_pane().unwrap();
+            pane.update(cx, |p, _| p.cwd = Some(project.clone()));
+            open_skills(r, Kind::Subagent, &global, None, w, cx);
+        });
+        let p = root.read_with(cx, |r, _| r.palette.as_ref().unwrap().0.clone());
+        let labels = cx.update(|_, cx| p.read(cx).labels());
+        assert_eq!(labels[1..], ["reviewer".to_string(), labels[2].clone(), "No global subagents".into()]);
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(dialog_title(cx).as_deref(), Some("reviewer"));
+        dialog(cx).read_with(cx, |v, _| {
+            assert_eq!(v.detail.as_deref(), Some("You review code."));
+            assert!(v.message.as_ref().unwrap().ends_with(".claude/agents/reviewer.md"));
+        });
+        // Back to the subagents list, not the skills one.
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        let p = root.read_with(cx, |r, _| r.palette.as_ref().unwrap().0.clone());
+        assert_eq!(cx.update(|_, cx| p.read(cx).selected_label()).as_deref(), Some("reviewer"));
+        // The command opens the picker.
+        cx.simulate_keystrokes("escape");
+        root.read_with(cx, |r, _| assert!(r.palette.is_none()));
+        cx.dispatch_action(crate::actions::Subagents);
+        root.read_with(cx, |r, _| assert!(r.palette.is_some()));
+    }
+
+    #[gpui::test]
+    fn skills_picker_says_when_there_are_none(cx: &mut TestAppContext) {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = canon(tmp.path());
+        let (root, cx) = open(cx, quiet_config());
+        root.update_in(cx, |r, w, cx| {
+            let pane = r.focused_pane().unwrap();
+            pane.update(cx, |p, _| p.cwd = Some(base.clone()));
+            open_skills(r, Kind::Skill, &base.join("none"), None, w, cx);
+        });
+        let p = root.read_with(cx, |r, _| r.palette.as_ref().unwrap().0.clone());
+        let labels = cx.update(|_, cx| p.read(cx).labels());
+        assert_eq!(labels[1], "No skills in this directory");
+        assert_eq!(labels[3], "No global skills");
+        // The rows do nothing.
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(dialog_title(cx), None);
+        root.read_with(cx, |r, _| assert!(r.palette.is_some()));
+        // The command itself is in the palette's list and opens the picker.
+        cx.simulate_keystrokes("escape");
+        cx.dispatch_action(crate::actions::Skills);
+        root.read_with(cx, |r, _| assert!(r.palette.is_some()));
     }
 
     #[gpui::test]
