@@ -199,6 +199,13 @@ fn build() -> Vec<SettingMeta> {
         ),
         m(
             Appearance,
+            "ui.title_bar",
+            "Title bar",
+            "Always show the top bar. When off, it appears while the pointer is at the window's top edge.",
+            Bool,
+        ),
+        m(
+            Appearance,
             "ui.pane_header",
             "Pane header",
             "Title and split / maximize / close controls above each pane.",

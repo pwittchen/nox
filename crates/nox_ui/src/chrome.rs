@@ -104,7 +104,34 @@ pub fn render_root(root: &mut Root, window: &mut Window, cx: &mut Context<Root>)
     let pos = settings.config.tabs.position;
     let pad = settings.config.ui.window_padding as f32;
 
-    let titlebar = render_titlebar(root, window, cx);
+    // `ui.title_bar = false` (SPEC §5.2): the bar leaves the layout and floats over the content
+    // while the pointer is at the top edge; the traffic lights come and go with it.
+    let bar_hidden = root.titlebar_hidden(cx);
+    root.titlebar_revealed &= bar_hidden;
+    let bar_shown = !bar_hidden || root.titlebar_revealed;
+    crate::window_bg::set_traffic_lights_hidden(window, !bar_shown && !window.is_fullscreen());
+    let titlebar = bar_shown.then(|| render_titlebar(root, window, cx));
+    let (titlebar, floating_bar) = if bar_hidden {
+        let bar = titlebar.map(|bar| {
+            // Opaque even with `ui.transparency`: it lies over the terminal.
+            let el = div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .bg(Theme::global(cx).bg_sidebar)
+                .border_b_1()
+                .border_color(theme.border)
+                .occlude()
+                .child(bar);
+            crate::util::fade_slide_in("titlebar-appear", settings.reduce_motion(), el, |el, dy| {
+                el.top(px(dy))
+            })
+        });
+        (None, bar)
+    } else {
+        (titlebar, None)
+    };
+    let reveal_sensor = bar_hidden.then(|| titlebar_reveal_sensor(cx));
     let sidebar = root.sidebar_shown(cx).then(|| render_sidebar(root, cx));
     let bottom = (pos == nox_config::TabsPosition::Bottom).then(|| render_bottom_bar(root, cx));
     let card = render_card(root, window, cx);
@@ -143,20 +170,55 @@ pub fn render_root(root: &mut Root, window: &mut Window, cx: &mut Context<Root>)
         .on_mouse_up(MouseButton::Left, cx.listener(on_root_mouse_up))
         .on_mouse_up_out(MouseButton::Left, cx.listener(on_root_mouse_up_out));
     el = crate::root_actions::register(el, cx);
-    el.child(titlebar)
+    el.children(titlebar)
         .child(
-            div()
-                .flex()
-                .flex_1()
-                .min_h(px(0.))
-                .children(sidebar)
-                .child(div().flex_1().min_w(px(0.)).px(px(pad)).pb(px(pad)).flex().flex_col().child(card)),
+            div().flex().flex_1().min_h(px(0.)).children(sidebar).child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.))
+                    .px(px(pad))
+                    .pb(px(pad))
+                    .when(bar_hidden, |d| d.pt(px(pad)))
+                    .flex()
+                    .flex_col()
+                    .child(card),
+            ),
         )
         .children(bottom)
+        .children(reveal_sensor)
+        .children(floating_bar)
         .children(palette)
         .children(dialog)
         .children(toasts)
         .into_any_element()
+}
+
+/// Watches the pointer for a hidden title bar (`ui.title_bar = false`). The listeners are the
+/// window's own, not an element's: the floating bar occludes what is under it, and only the
+/// window hears the pointer leave (over the top edge, where the bar is).
+fn titlebar_reveal_sensor(cx: &mut Context<Root>) -> AnyElement {
+    let root = cx.weak_entity();
+    gpui::canvas(
+        |_, _, _| (),
+        move |_, (), window, _| {
+            let moved = root.clone();
+            window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _, cx| {
+                if phase == gpui::DispatchPhase::Capture {
+                    let (y, pressed) = (f32::from(ev.position.y), ev.pressed_button.is_some());
+                    let _ = moved.update(cx, |root, cx| root.track_titlebar_reveal(Some(y), pressed, cx));
+                }
+            });
+            window.on_mouse_event(move |ev: &gpui::MouseExitEvent, phase, _, cx| {
+                if phase == gpui::DispatchPhase::Capture {
+                    let pressed = ev.pressed_button.is_some();
+                    let _ = root.update(cx, |root, cx| root.track_titlebar_reveal(None, pressed, cx));
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_0()
+    .into_any_element()
 }
 
 fn on_root_mouse_move(root: &mut Root, ev: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Root>) {
@@ -197,6 +259,11 @@ fn on_root_mouse_up_out(root: &mut Root, ev: &MouseUpEvent, window: &mut Window,
         let at = window.bounds().origin + ev.position;
         cx.stop_active_drag(window);
         root.detach_tab(tab, Some(at), window, cx);
+    }
+    // The drag kept a floating title bar up after the pointer left the window.
+    if root.titlebar_revealed {
+        root.titlebar_revealed = false;
+        cx.notify();
     }
 }
 
@@ -1667,6 +1734,62 @@ mod tests {
         cx.simulate_mouse_down(gap, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_up(gap, MouseButton::Left, Modifiers::none());
         assert_eq!(crate::window_bg::tests::moves(), moves + 2);
+    }
+
+    #[gpui::test]
+    fn hidden_title_bar_shows_at_the_top_edge(cx: &mut TestAppContext) {
+        let (root, cx) = root_with(cx, |c| c.ui.title_bar = false);
+        redraw(&root, cx);
+        let revealed = |cx: &mut VisualTestContext| root.read_with(cx, |r, _| r.titlebar_revealed);
+        let at = |y: f32| point(px(200.), px(y));
+        // The card starts a window padding below the top edge; no bar in the layout.
+        let (area, pad) = cx.update(|window, cx| {
+            let pad = Settings::global(cx).config.ui.window_padding as f32;
+            (root.read(cx).layout_area(window, cx), pad)
+        });
+        assert!((area.y - (pad + 1.)).abs() < 0.01, "{area:?}");
+        assert!(!revealed(cx));
+
+        // Dragging (a selection, say) to the top edge doesn't bring it up; a plain move does.
+        cx.simulate_mouse_move(at(2.), MouseButton::Left, Modifiers::none());
+        assert!(!revealed(cx));
+        cx.simulate_mouse_move(at(200.), None, Modifiers::none());
+        cx.simulate_mouse_move(at(2.), None, Modifiers::none());
+        assert!(revealed(cx));
+        // It floats: the layout stays, and its empty space still moves the window.
+        let moves = crate::window_bg::tests::moves();
+        let tail = bounds(cx, "titlebar-drag");
+        cx.simulate_mouse_move(tail.center(), None, Modifiers::none());
+        assert!(revealed(cx), "the pointer is on the bar");
+        cx.simulate_mouse_down(tail.center(), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(tail.center(), MouseButton::Left, Modifiers::none());
+        assert_eq!(crate::window_bg::tests::moves(), moves + 1);
+        assert_eq!(cx.update(|window, cx| root.read(cx).layout_area(window, cx)), area);
+        // Away from it, it goes.
+        cx.simulate_mouse_move(at(200.), None, Modifiers::none());
+        assert!(!revealed(cx));
+
+        // Leaving the window over the top edge hides it too.
+        cx.simulate_mouse_move(at(2.), None, Modifiers::none());
+        assert!(revealed(cx));
+        cx.simulate_event(gpui::MouseExitEvent {
+            position: at(-4.),
+            pressed_button: None,
+            modifiers: Modifiers::none(),
+        });
+        assert!(!revealed(cx));
+
+        // Turning the setting back on puts the bar into the layout again.
+        cx.simulate_mouse_move(at(2.), None, Modifiers::none());
+        cx.update(|_, cx| {
+            let mut c = (*Settings::global(cx).config).clone();
+            c.ui.title_bar = true;
+            cx.set_global(Settings::new(c, nox_mac::Accessibility::default()));
+        });
+        redraw(&root, cx);
+        assert!(!revealed(cx));
+        let shown = cx.update(|window, cx| root.read(cx).layout_area(window, cx));
+        assert!((shown.y - (crate::root::TITLEBAR_TOP_PX + 1.)).abs() < 0.01, "{shown:?}");
     }
 
     #[gpui::test]

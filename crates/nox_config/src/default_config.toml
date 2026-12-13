@@ -8,6 +8,7 @@
 theme = "nox"                # palette: "nox" or a theme from ~/.nox/themes/ or bundled (SPEC.md §9)
 mode = "system"              # "system" | "light" | "dark"
 font_family = "system"       # interface font: "system" (SF Pro) | "Geist" | "Inter" | "IBM Plex Sans" | any installed family
+title_bar = true             # top bar; false: shown only while the pointer is at the window's top edge
 pane_header = true           # title + split/maximize/close controls above each pane
 dim_inactive_panes = 0.15    # 0.0 disables
 focus_follows_mouse = false

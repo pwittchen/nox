@@ -138,6 +138,8 @@ pub struct UiConfig {
     pub theme: String,
     pub mode: Mode,
     pub font_family: String,
+    /// Whether the title bar always shows; off, it appears while the pointer is at the top edge.
+    pub title_bar: bool,
     pub pane_header: bool,
     pub dim_inactive_panes: f64,
     pub focus_follows_mouse: bool,
@@ -153,6 +155,7 @@ impl Default for UiConfig {
             theme: "nox".into(),
             mode: Mode::System,
             font_family: "system".into(),
+            title_bar: true,
             pane_header: true,
             dim_inactive_panes: 0.15,
             focus_follows_mouse: false,

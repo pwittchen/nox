@@ -31,6 +31,10 @@ pub const TITLEBAR_TOP_PX: f32 = 38.0;
 pub const TITLEBAR_SLIM_PX: f32 = 28.0;
 pub const BOTTOM_BAR_PX: f32 = 34.0;
 pub const TRAFFIC_LIGHTS_PX: f32 = 78.0;
+/// With `ui.title_bar = false`: how close to the window's top edge the pointer brings the bar up.
+pub const TITLEBAR_REVEAL_PX: f32 = 6.0;
+/// How far below the revealed bar the pointer may stray before it hides again.
+pub const TITLEBAR_KEEP_PX: f32 = 8.0;
 
 /// Where GPUI puts the traffic lights in a title bar `titlebar_h` tall. GPUI places the top of
 /// the button frame, whose height depends on the SDK nox was linked against (16 pt before
@@ -104,6 +108,8 @@ pub struct Root {
     pub rename: Option<Rename>,
     pub drag_divider: Option<SplitPath>,
     pub drag_sidebar: bool,
+    /// With `ui.title_bar = false`: whether the pointer at the top edge is showing the bar.
+    pub titlebar_revealed: bool,
     /// The tab strip's horizontal scroll (top / bottom bar, SPEC §5.2).
     pub tab_strip: gpui::ScrollHandle,
     /// The tab the strip last scrolled into view; a different active tab scrolls again.
@@ -188,6 +194,7 @@ impl Root {
             rename: None,
             drag_divider: None,
             drag_sidebar: false,
+            titlebar_revealed: false,
             tab_strip: gpui::ScrollHandle::new(),
             tab_strip_revealed: None,
             tab_strip_arrows: false,
@@ -841,11 +848,37 @@ impl Root {
         }
     }
 
+    /// Whether the title bar is out of the layout (`ui.title_bar = false`, SPEC §5.2): it then
+    /// floats over the content while the pointer is at the window's top edge.
+    pub fn titlebar_hidden(&self, cx: &App) -> bool {
+        !Settings::global(cx).config.ui.title_bar
+    }
+
+    /// Follows the pointer for a hidden title bar: `y` is its distance from the window's top
+    /// (`None` once it left the window), `pressed` whether a mouse button is down. The top edge
+    /// brings the bar up (not mid-drag, e.g. while selecting text); it stays while the pointer is
+    /// on it, a tab is being dragged or a tab is being renamed.
+    pub fn track_titlebar_reveal(&mut self, y: Option<f32>, pressed: bool, cx: &mut Context<Self>) {
+        let shown = self.titlebar_revealed;
+        let show = self.titlebar_hidden(cx)
+            && match y {
+                Some(y) if shown => y <= self.titlebar_height(cx) + TITLEBAR_KEEP_PX,
+                Some(y) => !pressed && (0. ..=TITLEBAR_REVEAL_PX).contains(&y),
+                None => false,
+            };
+        let show = show || (shown && (pressed || cx.has_active_drag() || self.rename.is_some()));
+        if show != shown {
+            self.titlebar_revealed = show;
+            cx.notify();
+        }
+    }
+
     /// The pane layout area inside the card, in window coordinates.
     pub fn layout_area(&self, window: &Window, cx: &App) -> Rect {
         let vp = window.viewport_size();
         let pad = Settings::global(cx).config.ui.window_padding as f32;
-        let top = self.titlebar_height(cx);
+        // A hidden title bar leaves the same frame above the card as on its other sides.
+        let top = if self.titlebar_hidden(cx) { pad } else { self.titlebar_height(cx) };
         let bottom = if Settings::global(cx).config.tabs.position == nox_config::TabsPosition::Bottom {
             BOTTOM_BAR_PX
         } else {

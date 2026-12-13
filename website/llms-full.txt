@@ -116,6 +116,7 @@ Every shortcut is also in the menu bar, and any of them can be rebound or unboun
 theme = "nox"                # "nox", a bundled theme or one from ~/.nox/themes/
 mode = "system"              # "system" | "light" | "dark"
 font_family = "system"       # interface font
+title_bar = true             # false: the top bar shows only while the pointer is at the top edge
 pane_header = true
 dim_inactive_panes = 0.15
 window_padding = 6

@@ -98,6 +98,17 @@ command_palette = ""
 }
 
 #[test]
+fn title_bar_parses() {
+    assert!(Config::default().ui.title_bar);
+    let (c, n) = load_from_str("[ui]\ntitle_bar = false\n").unwrap();
+    assert!(n.is_empty(), "{n:?}");
+    assert!(!c.ui.title_bar);
+    let (c, n) = load_from_str("[ui]\ntitle_bar = \"auto\"\n").unwrap();
+    assert!(n.iter().any(|n| n.key == "ui.title_bar"), "{n:?}");
+    assert!(c.ui.title_bar);
+}
+
+#[test]
 fn transparency_parses() {
     assert!(!Config::default().ui.transparency);
     let (c, n) = load_from_str(

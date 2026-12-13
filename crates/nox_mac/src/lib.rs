@@ -175,6 +175,34 @@ pub fn traffic_light_height() -> Option<f32> {
     })
 }
 
+/// Hides or shows the traffic lights (close, minimize, zoom) of the window hosting `ns_view`.
+/// Does nothing when they already are in that state.
+///
+/// # Safety
+/// `ns_view` must be a valid `NSView` pointer (or null); call on the main thread.
+pub unsafe fn set_traffic_lights_hidden(ns_view: *mut c_void, hidden: bool) {
+    if ns_view.is_null() {
+        return;
+    }
+    unsafe {
+        let window: *mut AnyObject = msg_send![ns_view.cast::<AnyObject>(), window];
+        if window.is_null() {
+            return;
+        }
+        // NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton.
+        for kind in 0..3usize {
+            let button: *mut AnyObject = msg_send![window, standardWindowButton: kind];
+            if button.is_null() {
+                continue;
+            }
+            let now: Bool = msg_send![button, isHidden];
+            if now.as_bool() != hidden {
+                let _: () = msg_send![button, setHidden: hidden];
+            }
+        }
+    }
+}
+
 /// Whether the app runs from an `.app` bundle with an identifier (needed for notifications).
 pub fn bundle_identifier() -> Option<String> {
     let cls = class("NSBundle")?;

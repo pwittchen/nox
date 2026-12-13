@@ -189,6 +189,12 @@ PTY ─▶ reader thread: poll + read 64 KiB ─▶ OscSniffer (OSC 7/133/9/777,
   `-platform_version macos 11.0 15.5`, so every build gets the smaller lights, and
   `root::traffic_light_position` centres whatever frame AppKit reports
   (`nox_mac::traffic_light_height`) on the title bar, level with the tabs and buttons.
+- A hidden title bar (`ui.title_bar = false`): `Root::layout_area` drops the bar's height and
+  `chrome::render_root` draws the bar as an absolute, occluding overlay while
+  `Root::titlebar_revealed` is set. That flag follows the pointer through window-level mouse
+  listeners registered by a zero-size `canvas` (`chrome::titlebar_reveal_sensor`): an element
+  listener wouldn't hear moves over the occluding bar, nor `MouseExitEvent` (the pointer leaving
+  over the top edge). The traffic lights are hidden with `nox_mac::set_traffic_lights_hidden`.
 - The cargo binary is `nox-app` (the CLI owns the name `nox` in `target/`), but both bundles
   install it as `Contents/MacOS/nox` (`CFBundleExecutable = nox`): fastfetch and similar tools
   name the terminal after the parent process's executable and would otherwise print

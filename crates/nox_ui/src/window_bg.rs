@@ -118,6 +118,12 @@ pub fn take_over_window_drag(window: &Window) {
     unsafe { nox_mac::disable_native_window_drag(view) };
 }
 
+/// Hides or shows the window's traffic lights (they go with a hidden title bar, `ui.title_bar`).
+pub fn set_traffic_lights_hidden(window: &Window, hidden: bool) {
+    let Some(view) = ns_view(window) else { return };
+    unsafe { nox_mac::set_traffic_lights_hidden(view, hidden) };
+}
+
 /// Moves the window with the pointer, for the left mouse-down being handled. On macOS GPUI's
 /// `start_window_move` does nothing, so this goes through `AppKit` directly.
 pub fn start_move(window: &Window) {

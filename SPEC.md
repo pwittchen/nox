@@ -354,6 +354,14 @@ Title bar (left to right):
   with `performWindowDragWithEvent:`.
 - Right side: **⚙** opens Settings (`⌘,`, see 5.9); **⌘** opens the command palette (see 5.6);
   **+** opens a new tab.
+- **Hiding the title bar** (`ui.title_bar = false`, Settings → Appearance → Title bar; shown by
+  default): the bar and the traffic lights leave the window and the pane card takes their place,
+  with the window padding above it as on its other sides. Moving the pointer to the window's top
+  edge (the top 6 px, no mouse button down) brings the bar up, traffic lights included; it floats
+  over the content (opaque, with a hairline below; the panes don't resize) and works as usual.
+  It hides again once the pointer is more than 8 px below it or leaves the window, but stays
+  while a tab is being dragged or renamed. The same goes for the slim bar of `bottom` mode and
+  the bar above the sidebar. In full screen the traffic lights stay with macOS's own menu bar.
 
 Pane card:
 - Each tab's content is a card inset 6 px from the window edges, `bg` fill, 1px `border`
@@ -1371,6 +1379,7 @@ parse.
 theme = "nox"                # palette: "nox" or a theme from ~/.nox/themes/ or bundled (see 9)
 mode = "system"              # "system" | "light" | "dark"
 font_family = "system"       # interface font: "system" (SF Pro) | "Geist" | "Inter" | "IBM Plex Sans" | any installed family
+title_bar = true             # top bar; false: shown only while the pointer is at the window's top edge
 pane_header = true           # title + split/maximize/close controls above each pane
 dim_inactive_panes = 0.15    # 0.0 disables
 focus_follows_mouse = false

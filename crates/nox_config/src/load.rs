@@ -300,6 +300,7 @@ fn from_table(root: &Table, notices: &mut Vec<Notice>) -> Config {
         s.string("theme", &mut u.theme);
         s.enumeration("mode", &mut u.mode);
         s.string("font_family", &mut u.font_family);
+        s.bool("title_bar", &mut u.title_bar);
         s.bool("pane_header", &mut u.pane_header);
         s.float("dim_inactive_panes", &mut u.dim_inactive_panes);
         s.bool("focus_follows_mouse", &mut u.focus_follows_mouse);
