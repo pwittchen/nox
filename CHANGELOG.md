@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — 2026-12-13
+
+- Make tab pill borders a setting (d326d42)
+- Add a setting to hide the title bar (b81253c)
+- Match the website's contact section to zora's (12db7f3)
+- Lay the website's contact box out horizontally (0068772)
+
 ## 0.6.0 — 2026-12-11
 
 - Add Skills and Subagents pickers with a preview sheet (5b7d972)
