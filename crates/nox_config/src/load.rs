@@ -308,6 +308,7 @@ fn from_table(root: &Table, notices: &mut Vec<Notice>) -> Config {
         s.int("window_padding", &mut u.window_padding);
         s.bool("show_git_branch", &mut u.show_git_branch);
         s.bool("transparency", &mut u.transparency);
+        s.bool("tab_borders", &mut u.tab_borders);
         s.finish();
     }
     {

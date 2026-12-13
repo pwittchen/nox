@@ -147,6 +147,8 @@ pub struct UiConfig {
     pub window_padding: u32,
     pub show_git_branch: bool,
     pub transparency: bool,
+    /// Whether every tab pill in the tab bar is outlined (off: only the current tab).
+    pub tab_borders: bool,
 }
 
 impl Default for UiConfig {
@@ -163,6 +165,7 @@ impl Default for UiConfig {
             window_padding: 6,
             show_git_branch: true,
             transparency: false,
+            tab_borders: false,
         }
     }
 }

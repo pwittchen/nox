@@ -253,6 +253,13 @@ fn build() -> Vec<SettingMeta> {
             "Let the blurred desktop show through the title bar, tab bar and sidebar; the terminal stays opaque.",
             Bool,
         ),
+        m(
+            Appearance,
+            "ui.tab_borders",
+            "Tab borders",
+            "Outline every tab in the tab bar, not only the current one.",
+            Bool,
+        ),
         // Tabs — [tabs]
         m(
             Tabs,

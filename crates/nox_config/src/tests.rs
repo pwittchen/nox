@@ -109,6 +109,17 @@ fn title_bar_parses() {
 }
 
 #[test]
+fn tab_borders_parses() {
+    assert!(!Config::default().ui.tab_borders);
+    let (c, n) = load_from_str("[ui]\ntab_borders = true\n").unwrap();
+    assert!(n.is_empty(), "{n:?}");
+    assert!(c.ui.tab_borders);
+    let (c, n) = load_from_str("[ui]\ntab_borders = \"all\"\n").unwrap();
+    assert!(n.iter().any(|n| n.key == "ui.tab_borders"), "{n:?}");
+    assert!(!c.ui.tab_borders);
+}
+
+#[test]
 fn transparency_parses() {
     assert!(!Config::default().ui.transparency);
     let (c, n) = load_from_str(

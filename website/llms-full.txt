@@ -122,6 +122,7 @@ dim_inactive_panes = 0.15
 window_padding = 6
 show_git_branch = true
 transparency = false
+tab_borders = false          # true: outline every tab in the tab bar, not only the current one
 
 [tabs]
 position = "top"             # "top" | "bottom" | "left"

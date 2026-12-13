@@ -458,8 +458,26 @@ fn render_workspace_chip(root: &mut Root, cx: &mut Context<Root>) -> AnyElement 
         .into_any_element()
 }
 
+/// How strong tab pill outlines are with `ui.tab_borders` on (`text` at this opacity): a soft
+/// hairline around inactive tabs, a crisper one around the current tab.
+const TAB_OUTLINE: f32 = 0.16;
+const ACTIVE_TAB_OUTLINE: f32 = 0.28;
+
+/// The outline of a tab pill (SPEC §5.2): only the current tab has one (`border`), unless
+/// `ui.tab_borders` outlines every tab, the current one more visibly.
+fn tab_border(theme: &Theme, all: bool, active: bool) -> Option<Hsla> {
+    match (all, active) {
+        (false, false) => None,
+        (false, true) => Some(theme.border),
+        (true, false) => Some(theme.text.opacity(TAB_OUTLINE)),
+        (true, true) => Some(theme.text.opacity(ACTIVE_TAB_OUTLINE)),
+    }
+}
+
 fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Context<Root>) -> AnyElement {
-    let theme = crate::window_bg::chrome_theme(cx);
+    // The plain theme, not `chrome_theme`: tab pills look the same on a see-through chrome as on
+    // an opaque one (SPEC §9).
+    let theme = Theme::global(cx).clone();
     let ws = &root.ws.list[ws_idx];
     let tab = &ws.tabs[index];
     let tab_id = tab.id;
@@ -477,7 +495,7 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
     } else if active {
         theme.text
     } else {
-        crate::window_bg::inactive_text(&theme, Settings::global(cx))
+        theme.text_muted
     };
     let renaming = matches!(&root.rename, Some(r) if matches!(r.target, crate::root::RenameTarget::Tab(t) if t == tab_id));
     let zoomed = tab.maximized.is_some();
@@ -562,11 +580,8 @@ fn tab_pill(root: &Root, ws_idx: usize, index: usize, active: bool, cx: &mut Con
         .text_size(px(12.))
         .cursor_pointer()
         .when(active, |d| d.bg(theme.bg_elevated).text_color(theme.text))
-        .when(!active, |d| {
-            d.text_color(crate::window_bg::inactive_text(&theme, Settings::global(cx)))
-                .hover(|s| s.bg(theme.text.opacity(0.04)))
-        })
-        .when_some(crate::window_bg::tab_border(&theme, Settings::global(cx), active), |d, c| {
+        .when(!active, |d| d.text_color(theme.text_muted).hover(|s| s.bg(theme.text.opacity(0.04))))
+        .when_some(tab_border(&theme, Settings::global(cx).config.ui.tab_borders, active), |d, c| {
             d.border_1().border_color(c)
         })
         .child(icon_slot)
@@ -1430,6 +1445,16 @@ mod tests {
         let (root, cx) = cx.add_window_view(|window, cx| Root::new(Initial::Fresh, window, cx));
         cx.run_until_parked();
         (root, cx)
+    }
+
+    #[test]
+    fn tab_borders_outline_every_tab() {
+        let (file, _) = nox_theme::load_theme("nox", std::path::Path::new("/nonexistent"));
+        let t = Theme::from_variant("nox", file.variant(true), true, false);
+        assert_eq!(tab_border(&t, false, false), None);
+        assert_eq!(tab_border(&t, false, true), Some(t.border));
+        let (inactive, active) = (tab_border(&t, true, false).unwrap(), tab_border(&t, true, true).unwrap());
+        assert!(active.a > inactive.a, "the current tab's outline is the more visible one");
     }
 
     /// Two workspaces (the second colored, with two tabs) and a split in the first.

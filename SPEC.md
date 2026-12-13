@@ -329,7 +329,10 @@ Title bar (left to right):
   are hidden and move to the sidebar (see 5.4).
 - **Tab strip**: one pill per tab, with a process icon (see 4.6; the default `>_` is tinted with
   `ansi.green` at low alpha when the tab is active, muted otherwise), the index and the title. Active tab:
-  `bg-elevated` fill with a hairline border; inactive: no fill, `text-muted` label. Pills share
+  `bg-elevated` fill with a hairline border (`border`); inactive: no fill, `text-muted` label.
+  With `ui.tab_borders = true` (Settings → Appearance → Tab borders; off by default) every pill is
+  outlined, on an opaque chrome and a see-through one alike: a soft hairline (`text` at 16 %)
+  around inactive tabs, a clearer one (`text` at 28 %) around the current tab. Pills share
   the available width, between 120 px and 260 px each; when they don't fit, the strip scrolls
   horizontally (trackpad / wheel), keeping the active tab in view (it scrolls to a tab that
   becomes active), and two small arrows `‹ ›` appear right after it: each click scrolls by about
@@ -1273,11 +1276,11 @@ bright-white = "#a6adc8"
   and the frame around the pane card. The terminal (pane card) stays opaque.
   - The see-through chrome is the theme's `bg-sidebar` at a fixed 45 % opacity. Its secondary
     text (`text-muted`: labels, icons, second lines) is moved halfway toward `text`, so it keeps
-    its contrast over any desktop. Inactive tabs, sidebar rows, workspace headers and agent rows
+    its contrast over any desktop. Inactive sidebar rows, workspace headers and agent rows
     aren't dimmed at all (full `text` color); only the active one's highlight sets it apart.
-    Every tab pill in the tab bar gets an outline, so it stands out on the blurred background: a
-    soft hairline (`text` at 16 %) around inactive tabs, a clearer one (`text` at 28 %) around the
-    current tab. The
+    Tab pills in the tab bar are the exception: they look exactly as on an opaque chrome
+    (inactive tabs in the plain `text-muted`; the current tab on `bg-elevated`; outlines as set
+    by `ui.tab_borders`, see 5.2). The
     chrome (title bar, sidebar, bottom bar and the frame left, right and below the pane card) is
     one continuous surface: it's painted once, so no part of it is more opaque than another.
   - The window is clear over the macOS **sidebar** material (`NSVisualEffectView`,
@@ -1387,6 +1390,7 @@ focus_click_through = false
 window_padding = 6           # px between the window edge and the pane card
 show_git_branch = true       # branch of the pane's cwd in pane headers and sidebar rows (see 7.12)
 transparency = false         # blurred desktop behind the title bar, tab bar and sidebar; see 9
+tab_borders = false          # outline every tab in the tab bar, not only the current one; see 5.2
 
 [tabs]
 position = "top"             # "top" | "bottom" | "left"; top/bottom: tab bar (sidebar via ⌘\)

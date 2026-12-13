@@ -60,28 +60,11 @@ pub fn chrome_theme(cx: &gpui::App) -> Theme {
     if transparent(Settings::global(cx)) { lifted(theme) } else { theme.clone() }
 }
 
-/// The text color of inactive tabs, sidebar rows and agent rows: dimmed (`text-muted`) on an
+/// The text color of inactive sidebar rows, workspace headers and agent rows: dimmed (`text-muted`) on an
 /// opaque chrome, the full `text` color on the see-through one, where dimmed labels read poorly.
 #[must_use]
 pub fn inactive_text(theme: &Theme, settings: &Settings) -> Hsla {
     if transparent(settings) { theme.text } else { theme.text_muted }
-}
-
-/// How strong tab pill outlines are on the see-through chrome (`text` at this opacity): a soft
-/// hairline around inactive tabs, a crisper one around the current tab.
-const TAB_OUTLINE: f32 = 0.16;
-const ACTIVE_TAB_OUTLINE: f32 = 0.28;
-
-/// The outline of a tab pill. On an opaque chrome only the current tab has one (`border`); on the
-/// see-through one every tab does, the current one more visible.
-#[must_use]
-pub fn tab_border(theme: &Theme, settings: &Settings, active: bool) -> Option<Hsla> {
-    match (transparent(settings), active) {
-        (false, false) => None,
-        (false, true) => Some(theme.border),
-        (true, false) => Some(theme.text.opacity(TAB_OUTLINE)),
-        (true, true) => Some(theme.text.opacity(ACTIVE_TAB_OUTLINE)),
-    }
 }
 
 /// Makes the native window match the theme and `ui.transparency`: an opaque `bg`-colored window,
@@ -223,17 +206,6 @@ pub mod tests {
         let t = theme();
         assert_eq!(super::inactive_text(&t, &settings(false, false)), t.text_muted);
         assert_eq!(super::inactive_text(&t, &settings(true, false)), t.text);
-    }
-
-    #[test]
-    fn every_tab_is_outlined_on_a_see_through_chrome() {
-        let t = theme();
-        let (opaque, clear) = (settings(false, false), settings(true, false));
-        assert_eq!(super::tab_border(&t, &opaque, false), None);
-        assert_eq!(super::tab_border(&t, &opaque, true), Some(t.border));
-        let (inactive, active) =
-            (super::tab_border(&t, &clear, false).unwrap(), super::tab_border(&t, &clear, true).unwrap());
-        assert!(active.a > inactive.a, "the current tab's outline is the more visible one");
     }
 
     #[test]
