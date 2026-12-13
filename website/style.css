@@ -685,6 +685,37 @@ button.install-cmd code {
 .pane:not(.focused) .pane-out .cur { background: none; box-shadow: inset 0 0 0 1px var(--t-fg); }
 
 .theme-picker { margin-top: 24px; text-align: center; }
+/* One line of chips (the built-in palette and a few bundled themes); each chip is as wide as its
+   name. On a narrow screen the line scrolls sideways instead of wrapping. */
+.theme-chips {
+  padding: 2px;
+  font-size: 0;
+  line-height: 0;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.theme-chips::-webkit-scrollbar { display: none; }
+.theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 980px;
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  font: 12px/normal var(--font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+.theme-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent); }
+.theme-chip:hover { color: var(--text); border-color: var(--text-muted); }
+.theme-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-chip[aria-checked="true"] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-soft)); }
+.theme-picker .caption { margin: 12px auto 16px; max-width: 40em; font-size: 14px; color: var(--text-muted); }
 .anim-toggle {
   display: inline-flex;
   align-items: center;

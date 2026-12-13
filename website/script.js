@@ -4,33 +4,116 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------------------------------------
-// The window preview uses the built-in `nox` palette, light or dark like the page.
-const NOX = {
-  dark: {
-    bg: "#18191b", "bg-sidebar": "#1c1d20", "bg-elevated": "#2a2b2f", text: "#e6e6e8", "text-muted": "#8a8a8f",
-    border: "#2a2a2e", accent: "#22d3ee",
-    ansi: { red: "#f07178", green: "#8bd49c", yellow: "#e6c07b", blue: "#6cb6ff", magenta: "#f075c1", cyan: "#5ccfe6" },
+// Theme palettes of the window preview: the built-in `nox` palette and a few of the bundled
+// themes (themes/*.toml); the caption says there are more. Nord is dark only.
+const THEMES = {
+  nox: {
+    dark: {
+      bg: "#18191b", "bg-sidebar": "#1c1d20", "bg-elevated": "#2a2b2f", text: "#e6e6e8", "text-muted": "#8a8a8f",
+      border: "#2a2a2e", accent: "#22d3ee",
+      ansi: { red: "#f07178", green: "#8bd49c", yellow: "#e6c07b", blue: "#6cb6ff", magenta: "#f075c1", cyan: "#5ccfe6" },
+    },
+    light: {
+      bg: "#ffffff", "bg-sidebar": "#f7f7f8", "bg-elevated": "#efeff1", text: "#1d1d1f", "text-muted": "#8a8a8e",
+      border: "#e6e6e8", accent: "#0891b2",
+      ansi: { red: "#c4262e", green: "#18792f", yellow: "#8a6a00", blue: "#0b63ce", magenta: "#a5307f", cyan: "#0a7a8c" },
+    },
   },
-  light: {
-    bg: "#ffffff", "bg-sidebar": "#f7f7f8", "bg-elevated": "#efeff1", text: "#1d1d1f", "text-muted": "#8a8a8e",
-    border: "#e6e6e8", accent: "#0891b2",
-    ansi: { red: "#c4262e", green: "#18792f", yellow: "#8a6a00", blue: "#0b63ce", magenta: "#a5307f", cyan: "#0a7a8c" },
+  catppuccin: {
+    dark: {
+      bg: "#1e1e2e", "bg-sidebar": "#181825", text: "#cdd6f4", "text-muted": "#9399b2", border: "#313244", accent: "#cba6f7",
+      ansi: { red: "#f38ba8", green: "#a6e3a1", yellow: "#f9e2af", blue: "#89b4fa", magenta: "#f5c2e7", cyan: "#94e2d5" },
+    },
+    light: {
+      bg: "#eff1f5", "bg-sidebar": "#e6e9ef", text: "#4c4f69", "text-muted": "#6c6f85", border: "#ccd0da", accent: "#8839ef",
+      ansi: { red: "#d20f39", green: "#40a02b", yellow: "#df8e1d", blue: "#1e66f5", magenta: "#ea76cb", cyan: "#179299" },
+    },
+  },
+  gruvbox: {
+    dark: {
+      bg: "#282828", "bg-sidebar": "#1d2021", text: "#ebdbb2", "text-muted": "#928374", border: "#3c3836", accent: "#83a598",
+      ansi: { red: "#cc241d", green: "#98971a", yellow: "#d79921", blue: "#458588", magenta: "#b16286", cyan: "#689d6a" },
+    },
+    light: {
+      bg: "#fbf1c7", "bg-sidebar": "#ebdbb2", text: "#3c3836", "text-muted": "#928374", border: "#d5c4a1", accent: "#076678",
+      ansi: { red: "#cc241d", green: "#98971a", yellow: "#d79921", blue: "#458588", magenta: "#b16286", cyan: "#689d6a" },
+    },
+  },
+  nord: {
+    dark: {
+      bg: "#2e3440", "bg-sidebar": "#3b4252", text: "#d8dee9", "text-muted": "#7b88a1", border: "#434c5e", accent: "#88c0d0",
+      ansi: { red: "#bf616a", green: "#a3be8c", yellow: "#ebcb8b", blue: "#81a1c1", magenta: "#b48ead", cyan: "#88c0d0" },
+    },
+  },
+  "rose-pine": {
+    dark: {
+      bg: "#191724", "bg-sidebar": "#1f1d2e", text: "#e0def4", "text-muted": "#908caa", border: "#26233a", accent: "#c4a7e7",
+      ansi: { red: "#eb6f92", green: "#31748f", yellow: "#f6c177", blue: "#9ccfd8", magenta: "#c4a7e7", cyan: "#ebbcba" },
+    },
+    light: {
+      bg: "#faf4ed", "bg-sidebar": "#fffaf3", text: "#575279", "text-muted": "#797593", border: "#f2e9e1", accent: "#907aa9",
+      ansi: { red: "#b4637a", green: "#286983", yellow: "#ea9d34", blue: "#56949f", magenta: "#907aa9", cyan: "#d7827e" },
+    },
+  },
+  solarized: {
+    dark: {
+      bg: "#002b36", "bg-sidebar": "#073642", text: "#839496", "text-muted": "#586e75", border: "#073642", accent: "#268bd2",
+      ansi: { red: "#dc322f", green: "#859900", yellow: "#b58900", blue: "#268bd2", magenta: "#d33682", cyan: "#2aa198" },
+    },
+    light: {
+      bg: "#fdf6e3", "bg-sidebar": "#eee8d5", text: "#657b83", "text-muted": "#93a1a1", border: "#eee8d5", accent: "#268bd2",
+      ansi: { red: "#dc322f", green: "#859900", yellow: "#b58900", blue: "#268bd2", magenta: "#d33682", cyan: "#2aa198" },
+    },
+  },
+  "tokyo-night": {
+    dark: {
+      bg: "#1a1b26", "bg-sidebar": "#16161e", text: "#c0caf5", "text-muted": "#737aa2", border: "#292e42", accent: "#7aa2f7",
+      ansi: { red: "#f7768e", green: "#9ece6a", yellow: "#e0af68", blue: "#7aa2f7", magenta: "#bb9af7", cyan: "#7dcfff" },
+    },
+    light: {
+      bg: "#e1e2e7", "bg-sidebar": "#e9e9ed", text: "#3760bf", "text-muted": "#68709a", border: "#c4c8da", accent: "#2e7de9",
+      ansi: { red: "#f52a65", green: "#587539", yellow: "#8c6c3e", blue: "#2e7de9", magenta: "#9854f1", cyan: "#007197" },
+    },
   },
 };
 
 const term = document.getElementById("term");
+let themeName = "nox";
 
 function applyTermTheme() {
-  const v = pageIsDark() ? NOX.dark : NOX.light;
+  const theme = THEMES[themeName];
+  const dark = pageIsDark() || !theme.light;
+  const v = dark ? theme.dark : theme.light;
   const a = v.ansi;
+  // Like the app (nox_theme::derive_bg_elevated): without its own bg-elevated a theme gets bg
+  // slightly lighter in dark variants and darker in light ones.
+  const elevated = v["bg-elevated"] ?? `color-mix(in srgb, ${dark ? "white 7%" : "black 6%"}, ${v.bg})`;
   const vars = {
     "--t-bg": v.bg, "--t-sidebar": v["bg-sidebar"] ?? v.bg, "--t-fg": v.text,
     "--t-muted": v["text-muted"], "--t-border": v.border, "--t-accent": v.accent,
     "--t-red": a.red, "--t-green": a.green, "--t-yellow": a.yellow,
     "--t-blue": a.blue, "--t-magenta": a.magenta, "--t-cyan": a.cyan,
-    "--t-elevated": v["bg-elevated"],
+    "--t-elevated": elevated,
   };
   for (const [k, val] of Object.entries(vars)) term.style.setProperty(k, val);
+}
+
+// Theme chips under the window: a click repaints the preview in that theme.
+const chips = document.getElementById("theme-chips");
+for (const name of Object.keys(THEMES)) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "theme-chip";
+  chip.setAttribute("role", "radio");
+  chip.setAttribute("aria-checked", String(name === themeName));
+  chip.style.setProperty("--a", THEMES[name].dark.accent);
+  chip.innerHTML = `<i></i>${name}`;
+  chip.addEventListener("click", () => {
+    themeName = name;
+    chips.querySelectorAll(".theme-chip").forEach((c) => c.setAttribute("aria-checked", String(c === chip)));
+    applyTermTheme();
+  });
+  chips.append(chip);
 }
 
 onThemeChange(applyTermTheme);
