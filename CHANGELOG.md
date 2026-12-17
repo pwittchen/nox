@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 — 2026-12-17
+
+- Show when an idle agent still has background work (21dbb34)
+- Add theme chips under the website's window preview (98cee4e)
+
 ## 0.7.0 — 2026-12-13
 
 - Make tab pill borders a setting (d326d42)
