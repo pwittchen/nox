@@ -239,6 +239,7 @@ pub fn workspace_menu(root: &mut Root, window: &mut Window, cx: &mut Context<Roo
             nox_layout::TabStatus::Done => "  ● done",
             nox_layout::TabStatus::Failed => "  ● failed",
             nox_layout::TabStatus::Bell => "  ● bell",
+            nox_layout::TabStatus::Background => "  ● background",
             nox_layout::TabStatus::None => "",
         };
         let it =

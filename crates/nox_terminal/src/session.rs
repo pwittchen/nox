@@ -652,6 +652,12 @@ impl TerminalSession {
         crate::process::foreground_process(self.fd)
     }
 
+    /// The foreground process group of the PTY (its leader's pid).
+    #[must_use]
+    pub fn foreground_pid(&self) -> Option<i32> {
+        crate::process::foreground_pid(self.fd)
+    }
+
     /// Whether something other than the shell itself is in the foreground.
     #[must_use]
     pub fn is_busy(&self) -> bool {

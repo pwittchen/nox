@@ -137,6 +137,11 @@ PTY ─▶ reader thread: poll + read 64 KiB ─▶ OscSniffer (OSC 7/133/9/777,
 - Dropping a session sends SIGHUP and hands the `Pty` to a reaper thread: alacritty's
   `Pty::drop` waits on the child without a timeout, so the reaper first escalates to SIGTERM /
   SIGKILL (0.5 s grace each, only while the child is unreaped) and drops the `Pty` after that.
+- Agent background work (SPEC 7.12) is polled, not evented: each agent pane runs a 1 s timer
+  (`Pane::poll_background`) while its agent is alive, which lists the foreground process's
+  children (`proc_listchildpids` + `PROC_PIDTBSDINFO`, `process::detached_children`) only while
+  the agent is idle. It is a pane flag shown as `TabStatus::Background`, not an `AgentState`, so
+  the wire protocol, `nox wait` and attention are unchanged.
 - PTY resizes go through `ResizeCoalescer` (≤ 1 per 33 ms, final one 50 ms after the last change)
   on a thread that is idle unless the size changes; `Term::resize` happens in the same frame.
 

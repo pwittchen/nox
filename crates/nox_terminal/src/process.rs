@@ -6,6 +6,7 @@
 use std::ffi::CStr;
 use std::os::fd::RawFd;
 use std::path::PathBuf;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForegroundProcess {
@@ -144,6 +145,67 @@ fn parse_procargs2(buf: &[u8]) -> Option<(String, Vec<String>)> {
     Some((exe, args))
 }
 
+/// What [`detached_children`] needs to know about a process.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ProcBrief {
+    pid: i32,
+    pgid: i32,
+    zombie: bool,
+    /// Start time since the Unix epoch.
+    started: Duration,
+}
+
+fn proc_brief(pid: i32) -> Option<ProcBrief> {
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdinfo>() as i32;
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTBSDINFO, 0, (&raw mut info).cast(), size) };
+    if n != size {
+        return None;
+    }
+    Some(ProcBrief {
+        pid,
+        pgid: info.pbi_pgid as i32,
+        zombie: info.pbi_status == libc::SZOMB,
+        started: Duration::new(info.pbi_start_tvsec, (info.pbi_start_tvusec * 1000) as u32),
+    })
+}
+
+/// Direct children of `pid`.
+fn child_pids(pid: i32) -> Vec<i32> {
+    let mut buf = vec![0 as libc::pid_t; 1024];
+    let bytes = (buf.len() * std::mem::size_of::<libc::pid_t>()) as i32;
+    let n = unsafe { libc::proc_listchildpids(pid, buf.as_mut_ptr().cast(), bytes) };
+    if n <= 0 {
+        return Vec::new();
+    }
+    buf.truncate((n as usize).min(buf.len()));
+    buf.retain(|&p| p > 0);
+    buf
+}
+
+/// The children of `parent` (whose process group is `parent_pgid`) that count as detached work:
+/// alive, in a process group of their own, and running for at least `min_age` at `now`.
+fn detached_of(children: &[ProcBrief], parent_pgid: i32, now: Duration, min_age: Duration) -> Vec<i32> {
+    children
+        .iter()
+        .filter(|c| !c.zombie && c.pgid != parent_pgid && now.saturating_sub(c.started) >= min_age)
+        .map(|c| c.pid)
+        .collect()
+}
+
+/// Children of `pid` that run in a process group of their own and have been alive for at least
+/// `min_age` (SPEC 7.12 "background work"). Coding agents run their tool commands that way
+/// (Claude Code puts each Bash command, `run_in_background` ones included, in a new session),
+/// while helpers that live as long as the agent (MCP servers, `caffeinate`) stay in its group.
+/// `min_age` filters out short-lived hook commands.
+#[must_use]
+pub fn detached_children(pid: i32, min_age: Duration) -> Vec<i32> {
+    let Some(parent) = proc_brief(pid) else { return Vec::new() };
+    let children: Vec<ProcBrief> = child_pids(pid).into_iter().filter_map(proc_brief).collect();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    detached_of(&children, parent.pgid, now, min_age)
+}
+
 /// The user's login shell: `$SHELL`, then the passwd entry, then `/bin/zsh`.
 #[must_use]
 pub fn login_shell() -> String {
@@ -263,6 +325,43 @@ mod tests {
         let (_, args) = proc_args(pid).unwrap();
         let ours: Vec<String> = std::env::args().skip(1).collect();
         assert_eq!(args, ours);
+    }
+
+    #[test]
+    fn detached_children_filter() {
+        let brief = |pid, pgid, zombie, started| ProcBrief {
+            pid,
+            pgid,
+            zombie,
+            started: Duration::from_secs(started),
+        };
+        let children = [
+            brief(11, 10, false, 0),  // in the parent's group (an MCP server)
+            brief(12, 12, false, 0),  // own group: a background command
+            brief(13, 13, true, 0),   // own group, but a zombie
+            brief(14, 14, false, 99), // own group, too young
+        ];
+        let now = Duration::from_secs(100);
+        assert_eq!(detached_of(&children, 10, now, Duration::from_secs(2)), vec![12]);
+        assert_eq!(detached_of(&children, 10, now, Duration::ZERO), vec![12, 14]);
+    }
+
+    #[test]
+    fn detached_children_of_this_process() {
+        use std::os::unix::process::CommandExt;
+        let me = std::process::id() as i32;
+        let mut grouped = std::process::Command::new("/bin/sleep").arg("5").spawn().unwrap();
+        let mut own = std::process::Command::new("/bin/sleep").arg("5").process_group(0).spawn().unwrap();
+        let found = detached_children(me, Duration::ZERO);
+        let (g, o) = (grouped.id() as i32, own.id() as i32);
+        assert!(found.contains(&o), "{found:?} lacks {o}");
+        assert!(!found.contains(&g), "{found:?} has {g}");
+        assert!(!detached_children(me, Duration::from_secs(3600)).contains(&o));
+        assert_eq!(detached_children(999_999, Duration::ZERO), Vec::<i32>::new());
+        for c in [&mut grouped, &mut own] {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
     }
 
     #[test]

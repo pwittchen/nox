@@ -1104,8 +1104,11 @@ impl Root {
         transition: Option<nox_agents::Transition>,
         cx: &mut Context<Self>,
     ) {
-        // Keep awake while any agent works.
-        let any_working = self.panes.values().any(|p| p.read(cx).agent_state() == Some(AgentState::Working));
+        // Keep awake while any agent works, in a turn or in the background.
+        let any_working = self.panes.values().any(|p| {
+            let p = p.read(cx);
+            p.agent_state() == Some(AgentState::Working) || p.agent_in_background()
+        });
         let keep = Settings::global(cx).config.agents.keep_awake && any_working;
         nox_mac::set_keep_awake(keep, "nox: a coding agent is working");
 
@@ -1374,7 +1377,8 @@ impl Root {
     }
 
     /// Every running agent of every workspace with its workspace index: needs input first, then
-    /// idle-unseen, working, idle; workspace order within a rank (SPEC §5.4).
+    /// idle-unseen, working, idle with background work, idle; workspace order within a rank
+    /// (SPEC §5.4).
     pub fn live_agents(&self, cx: &App) -> Vec<(usize, PaneId)> {
         let mut v: Vec<(u8, usize, PaneId)> = Vec::new();
         for (wi, w) in self.ws.list.iter().enumerate() {
@@ -1387,7 +1391,8 @@ impl Root {
                     AgentState::NeedsInput => 0,
                     AgentState::Idle if e.done_unseen => 1,
                     AgentState::Working => 2,
-                    AgentState::Idle => 3,
+                    AgentState::Idle if e.agent_in_background() => 3,
+                    AgentState::Idle => 4,
                 };
                 v.push((rank, wi, p));
             }

@@ -125,6 +125,11 @@ pub struct AgentInfo {
     pub created: Instant,
 }
 
+/// How often an agent pane checks for background work (SPEC 7.12).
+const BACKGROUND_POLL: Duration = Duration::from_secs(1);
+/// Detached children younger than this don't count as background work (hook commands).
+const BACKGROUND_MIN_AGE: Duration = Duration::from_secs(1);
+
 /// How long a launched agent that was never seen in the foreground is kept alive (SPEC §4.8).
 const AGENT_LAUNCH_GRACE: Duration = Duration::from_secs(10);
 
@@ -169,6 +174,9 @@ pub struct Pane {
     // Agent.
     pub agent: Option<AgentInfo>,
     agent_tick: Option<Task<()>>,
+    /// The agent is idle but work it started still runs in the background (SPEC 7.12).
+    pub agent_background: bool,
+    background_poll: Option<Task<()>>,
     pub agent_name: Option<String>,
     pub unread: usize,
     pub claims: Vec<String>,
@@ -275,6 +283,8 @@ impl Pane {
             from_banner: None,
             agent: None,
             agent_tick: None,
+            agent_background: false,
+            background_poll: None,
             agent_name: None,
             unread: 0,
             claims: vec![],
@@ -637,6 +647,7 @@ impl Pane {
             (Some(a), Some(_)) => a.seen = true,
             _ => {}
         }
+        self.ensure_background_poll(cx);
         // Icon, after agent detection: a running agent shows its own icon even while its process
         // and title don't identify it (e.g. Claude Code's working spinner title).
         let registry = cx.global::<IconRegistry>();
@@ -719,7 +730,55 @@ impl Pane {
             let t = a.tracker.on_report(state, msg, session, now);
             cx.emit(PaneEvent::AgentChanged { transition: t });
         }
+        self.ensure_background_poll(cx);
         cx.notify();
+    }
+
+    /// Keeps [`Pane::poll_background`] running while the pane has a live agent.
+    fn ensure_background_poll(&mut self, cx: &mut Context<Self>) {
+        if self.background_poll.is_some() || !self.is_agent() {
+            return;
+        }
+        self.background_poll = Some(cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(BACKGROUND_POLL).await;
+                if !this.update(cx, Pane::poll_background).unwrap_or(false) {
+                    break;
+                }
+            }
+        }));
+    }
+
+    /// Background work (SPEC 7.12): the agent is idle, but a child it started in a process group
+    /// of its own (a background shell command, a monitor) still runs. Returns whether to keep
+    /// polling.
+    fn poll_background(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.is_agent() {
+            self.background_poll = None;
+            self.set_agent_background(false, cx);
+            return false;
+        }
+        let background = !self.process_is_shell
+            && self.agent_state() == Some(AgentState::Idle)
+            && self.session.as_ref().and_then(TerminalSession::foreground_pid).is_some_and(|pid| {
+                !nox_terminal::process::detached_children(pid, BACKGROUND_MIN_AGE).is_empty()
+            });
+        self.set_agent_background(background, cx);
+        true
+    }
+
+    fn set_agent_background(&mut self, background: bool, cx: &mut Context<Self>) {
+        if self.agent_background != background {
+            self.agent_background = background;
+            cx.emit(PaneEvent::AgentChanged { transition: None });
+            cx.notify();
+        }
+    }
+
+    /// The agent is idle with work still running in the background.
+    #[must_use]
+    pub fn agent_in_background(&self) -> bool {
+        self.agent_background && self.agent_state() == Some(AgentState::Idle)
     }
 
     // ---- derived info ---------------------------------------------------------------------
@@ -797,6 +856,7 @@ impl Pane {
                 AgentState::NeedsInput => TabStatus::NeedsInput,
                 AgentState::Working => TabStatus::Running,
                 _ if self.done_unseen => TabStatus::Done,
+                _ if self.agent_in_background() => TabStatus::Background,
                 _ => TabStatus::None,
             };
         }
@@ -1870,12 +1930,14 @@ impl Pane {
             let label = match a.tracker.state() {
                 AgentState::Working => format!("working · {since}"),
                 AgentState::NeedsInput => format!("needs input · {since}"),
+                AgentState::Idle if self.agent_in_background() => "idle · background".to_string(),
                 AgentState::Idle => "idle".to_string(),
                 AgentState::Exited => "exited".into(),
             };
             let color = match a.tracker.state() {
                 AgentState::NeedsInput => theme.ansi(4),
                 AgentState::Working => theme.ansi(3),
+                AgentState::Idle if self.agent_in_background() => background_color(&theme),
                 _ => theme.text_muted,
             };
             meta.push(div().text_color(color).child(label).into_any_element());
@@ -2373,6 +2435,12 @@ impl Render for Pane {
     }
 }
 
+/// An idle agent's background work: the running yellow, faded.
+#[must_use]
+pub fn background_color(theme: &Theme) -> Hsla {
+    theme.ansi(3).opacity(0.45)
+}
+
 #[must_use]
 pub fn status_color(theme: &Theme, status: TabStatus) -> Option<Hsla> {
     match status {
@@ -2380,6 +2448,7 @@ pub fn status_color(theme: &Theme, status: TabStatus) -> Option<Hsla> {
         TabStatus::Done => Some(theme.ansi(2)),
         TabStatus::Failed => Some(theme.ansi(1)),
         TabStatus::Running => Some(theme.ansi(3)),
+        TabStatus::Background => Some(background_color(theme)),
         // Waiting for the user (agent input, bell): blue.
         TabStatus::NeedsInput | TabStatus::Bell => Some(theme.ansi(4)),
     }
@@ -2647,6 +2716,8 @@ pub(crate) mod tests {
             assert_eq!(status_color(theme, TabStatus::Done), Some(theme.ansi(2)));
             assert_eq!(status_color(theme, TabStatus::Failed), Some(theme.ansi(1)));
             assert_eq!(status_color(theme, TabStatus::Running), Some(theme.ansi(3)));
+            assert_eq!(status_color(theme, TabStatus::Background), Some(background_color(theme)));
+            assert_ne!(status_color(theme, TabStatus::Background), status_color(theme, TabStatus::Running));
             assert_eq!(status_color(theme, TabStatus::NeedsInput), Some(theme.ansi(4)));
             assert_eq!(status_color(theme, TabStatus::Bell), Some(theme.ansi(4)));
         });
@@ -2717,6 +2788,34 @@ pub(crate) mod tests {
             assert!(!p.is_busy(), "cat runs as the shell process itself");
             assert!(p.agent_state().is_none() && !p.is_agent());
         });
+    }
+
+    #[gpui::test]
+    fn idle_agent_with_background_work(cx: &mut TestAppContext) {
+        let (pane, cx) = open(cx, silent(), PaneSpawn::default());
+        let events = record(&pane, cx);
+        pane.update(cx, |p, cx| {
+            p.report_status(AgentState::Idle, None, None, cx);
+            assert_eq!(p.status(), TabStatus::None);
+            p.set_agent_background(true, cx);
+            p.set_agent_background(true, cx);
+            assert!(p.agent_in_background());
+            assert_eq!(p.status(), TabStatus::Background);
+            p.done_unseen = true;
+            assert_eq!(p.status(), TabStatus::Done, "an unseen finished turn wins");
+            p.mark_seen();
+            assert_eq!(p.status(), TabStatus::Background);
+            p.report_status(AgentState::Working, None, None, cx);
+            assert!(!p.agent_in_background(), "only an idle agent works in the background");
+            assert_eq!(p.status(), TabStatus::Running);
+            p.report_status(AgentState::Idle, None, None, cx);
+            p.set_agent_background(false, cx);
+            assert_eq!(p.status(), TabStatus::None);
+        });
+        cx.run_until_parked();
+        // Idle, background on, working, idle, background off.
+        let n = events.borrow().iter().filter(|e| matches!(e, PaneEvent::AgentChanged { .. })).count();
+        assert_eq!(n, 5);
     }
 
     #[gpui::test]

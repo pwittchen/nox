@@ -470,12 +470,14 @@ fn open_workspace_switcher(r: &mut Root, w: &mut Window, cx: &mut Context<Root>)
     // status dot, so the color stays visible while agents run.
     let any_color = r.ws.list.iter().any(|ws| ws.color.as_deref().and_then(|c| theme.named(c)).is_some());
     for (i, ws) in r.ws.list.iter().enumerate() {
-        let mut counts = [0usize; 3];
+        let mut counts = [0usize; 4];
         for t in &ws.tabs {
             for p in t.panes() {
-                match r.panes.get(&p).and_then(|e| e.read(cx).agent_state()) {
+                let Some(e) = r.panes.get(&p).map(|e| e.read(cx)) else { continue };
+                match e.agent_state() {
                     Some(AgentState::NeedsInput) => counts[0] += 1,
                     Some(AgentState::Working) => counts[1] += 1,
+                    Some(AgentState::Idle) if e.agent_in_background() => counts[3] += 1,
                     Some(AgentState::Idle) => counts[2] += 1,
                     _ => {}
                 }
@@ -487,6 +489,9 @@ fn open_workspace_switcher(r: &mut Root, w: &mut Window, cx: &mut Context<Root>)
         }
         if counts[1] > 0 {
             hint.push(format!("{} working", counts[1]));
+        }
+        if counts[3] > 0 {
+            hint.push(format!("{} in background", counts[3]));
         }
         if counts[2] > 0 {
             hint.push(format!("{} idle", counts[2]));
@@ -742,7 +747,8 @@ fn agents_items(root: &Root, cx: &mut Context<Root>) -> Vec<PaletteItem> {
                     AgentState::NeedsInput => (0, format!("needs input · {dur}")),
                     AgentState::Idle if e.done_unseen => (1, "idle · unseen".to_string()),
                     AgentState::Working => (2, format!("working · {dur}")),
-                    _ => (3, "idle".to_string()),
+                    AgentState::Idle if e.agent_in_background() => (3, "idle · background".to_string()),
+                    _ => (4, "idle".to_string()),
                 };
                 let mut detail = vec![root.tab_title(t, ti, cx)];
                 if let Some(m) = a.tracker.message() {
@@ -761,6 +767,9 @@ fn agents_items(root: &Root, cx: &mut Context<Root>) -> Vec<PaletteItem> {
                 let color = match a.tracker.state() {
                     AgentState::NeedsInput => Some(theme.ansi(4)),
                     AgentState::Working => Some(theme.ansi(3)),
+                    AgentState::Idle if e.agent_in_background() => {
+                        Some(crate::pane::background_color(&theme))
+                    }
                     _ => None,
                 };
                 let this2 = this.clone();

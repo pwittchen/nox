@@ -13,6 +13,8 @@ use crate::tab::Tab;
 pub enum TabStatus {
     #[default]
     None,
+    /// An idle agent still has work running in the background (SPEC 7.12).
+    Background,
     /// A command finished successfully (or an agent's turn ended) while unseen.
     Done,
     /// A command finished with a non-zero exit status while unseen.
@@ -507,6 +509,9 @@ mod tests {
         use TabStatus::*;
         assert_eq!(aggregate_status([]), None);
         assert_eq!(aggregate_status([Done, None]), Done);
+        assert_eq!(aggregate_status([Background, None]), Background);
+        assert_eq!(aggregate_status([Background, Done]), Done);
+        assert_eq!(aggregate_status([Background, Running]), Running);
         assert_eq!(aggregate_status([Done, Running]), Running);
         assert_eq!(aggregate_status([Done, Failed]), Failed);
         assert_eq!(aggregate_status([Failed, Running]), Running);

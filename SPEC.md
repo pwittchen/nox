@@ -130,14 +130,18 @@ so they carry over unchanged.
     of the tab's panes is blocked on the user (a permission prompt or a question, see 7.12),
     shown on every tab, the active one included, until the agent continues; or a bell rang in
     a background tab (see 7.10), until the tab is visited.
-  - Priority when several apply: waiting > running > failed > done. No dot when the tab is
-    idle and seen.
+  - **faded yellow** (`ansi.yellow` at 45 % opacity) — **background**: a coding agent's turn is
+    over, but work it started still runs in the background (see 7.12, "Background work").
+    Shown until that work ends or the agent starts a new turn.
+  - Priority when several apply: waiting > running > failed > done > background. No dot when
+    the tab is idle and seen.
 - "Running" means, with shell integration (see 4.5), the span between OSC 133 `C` (command
   start) and `D` (command end); without it, the PTY's foreground process (`tcgetpgrp`) is not
   the shell. "Done" is the transition back to the prompt (OSC 133 `D`, or the foreground process
   returning to the shell). Long-lived interactive programs (`vim`, `ssh`) count as running while
   they are in the foreground. Coding agents are the exception: their dot follows the agent state
-  (see 7.12) — working = running, turn finished = done, blocked on the user = waiting.
+  (see 7.12) — working = running, turn finished = done, blocked on the user = waiting, idle
+  with background work = background.
 
 ### 4.3 Pane
 - A pane is one terminal session: one PTY, one shell process, one `alacritty_terminal::Term`.
@@ -421,8 +425,9 @@ keeps the toggle and the buttons.
 - Pinned to the bottom of the sidebar, under a 1 px line, an **Agents** section (`Agents · n`)
   lists every running agent of every workspace, one row each: process icon, agent name (see
   4.8), a muted second line with its workspace and state (needs input / idle · unseen /
-  working / idle), and its status dot. Sorted like the agents panel (see 7.12): needs input
-  first, then idle-unseen, working, idle; workspace order within each. The focused agent's row
+  working / idle · background / idle), and its status dot. Sorted like the agents panel (see
+  7.12): needs input first, then idle-unseen, working, idle with background work, idle;
+  workspace order within each. The focused agent's row
   has the background pill; clicking a row jumps to that pane (switching workspace and tab). The
   section takes at most 45 % of the sidebar height and scrolls; it is not shown when no agent
   runs, or when `tabs.sidebar_agents = false` (default `true`).
@@ -970,6 +975,18 @@ explicit status reporting (below) makes them precise.
   clearly contradicts a report corrects it, from 2 s after the report on: an animating working
   title over a reported idle → working, a title changing to idle over a reported working → idle.
   A reported needs input is never overridden by a title.
+- **Background work**: an idle agent may still have work running that it started during its
+  turn (Claude Code's `run_in_background` shell commands and monitors, a build it left going).
+  nox checks once a second while an agent pane is alive: the agent is idle, and a direct child
+  of the agent (the PTY's foreground process) runs in a process group of its own and has been
+  alive for at least 1 s. Agents run tool commands in their own session or process group, while
+  helpers that live as long as the agent (MCP servers, `caffeinate`) stay in its group, so they
+  don't count; the 1 s age filters out hook commands. It is not a separate state (reports,
+  `nox wait`, `nox ls` and attention still see *idle*, so the end of the turn is still
+  announced); it adds the faded yellow **background** dot (4.2), `idle · background` in the pane
+  header, sidebar and agents panel, and keeps the Mac awake like a working agent
+  (`agents.keep_awake`). Work an agent runs inside its own process (e.g. Claude Code's
+  background subagents) isn't visible this way.
 - The state drives the tab and workspace dots (4.2, 4.7), the attention sound and notifications
   (7.11) and the agents panel. A working dot gently pulses (off under Reduce Motion).
 
@@ -978,7 +995,8 @@ explicit status reporting (below) makes them precise.
   workspace: icon, name, tab, state with its duration (`working · 4m 12s`, `needs input · 30s`),
   last message, cwd and git branch, unread messages and claims (7.13).
 - Type to filter, `↑` / `↓` to move, `↵` jumps to the agent (switches workspace and tab, focuses
-  the pane). Agents that need input are listed first, then idle-unseen, then working.
+  the pane). Agents that need input are listed first, then idle-unseen, then working, then idle
+  with background work (`idle · background`), then idle.
 - A second tab of the panel, **Activity**, shows the cooperation log of the active workspace:
   messages, sends, spawns and claims (see 7.13), newest first.
 

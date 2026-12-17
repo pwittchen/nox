@@ -1105,6 +1105,7 @@ fn sidebar_agent_row(root: &Root, ws_idx: usize, pane: PaneId, cx: &mut Context<
         nox_agents::AgentState::NeedsInput => "needs input",
         nox_agents::AgentState::Working => "working",
         nox_agents::AgentState::Idle if e.done_unseen => "idle · unseen",
+        nox_agents::AgentState::Idle if e.agent_in_background() => "idle · background",
         _ => "idle",
     };
     let dot = status_dot(&theme, e.status());
