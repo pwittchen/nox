@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 — 2026-12-19
+
+- Add Grok CLI agent icon (68131f0)
+
 ## 0.7.1 — 2026-12-17
 
 - Show when an idle agent still has background work (21dbb34)
