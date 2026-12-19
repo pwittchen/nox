@@ -33,12 +33,12 @@ pub fn foreground_process(pty_fd: RawFd) -> Option<ForegroundProcess> {
 
 #[must_use]
 pub fn process_info(pid: i32) -> Option<ForegroundProcess> {
-    let (path_exe, args) = match proc_args(pid) {
+    let (launch_path, args) = match proc_args(pid) {
         Some((exe, args)) => (Some(exe), args),
         None => (None, vec![]),
     };
-    let exe_path = proc_path(pid).or(path_exe)?;
-    let exe = program_name(&exe_path);
+    let exe_path = proc_path(pid).or_else(|| launch_path.clone())?;
+    let exe = resolve_program_name(&exe_path, launch_path.as_deref());
     // argv[0] of login shells is `-zsh`; normalize.
     let exe = exe.trim_start_matches('-').to_string();
     Some(ForegroundProcess { pid, exe, args, cwd: proc_cwd(pid) })
@@ -53,6 +53,28 @@ fn is_version(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_digit())
         && name.contains('.')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+' | '_'))
+}
+
+/// `agent-host-2.0.25-macos-aarch64`: a name with a version part, typical of downloaded release
+/// assets.
+fn has_version_part(name: &str) -> bool {
+    name.split(['-', '_']).any(is_version)
+}
+
+/// The program name of a process from its resolved executable path and the path it was launched
+/// by (argv's exec path, before symlinks). Release-asset binaries reached through a symlink take
+/// the symlink's name (Grok Build: `~/.local/bin/grok` → `agent-host-2.0.25-macos-aarch64` →
+/// `grok`); everything else goes by [`program_name`].
+fn resolve_program_name(exe_path: &str, launch_path: Option<&str>) -> String {
+    let exe = program_name(exe_path);
+    if has_version_part(&exe)
+        && let Some(launch) = launch_path.map(basename)
+        && !launch.is_empty()
+        && !has_version_part(&launch)
+    {
+        return launch;
+    }
+    exe
 }
 
 /// The program name of an executable path: its basename, except for self-updating tools that
@@ -270,6 +292,19 @@ mod tests {
         assert_eq!(program_name("/bin/zsh"), "zsh");
         assert_eq!(program_name("/x/v8"), "v8");
         assert_eq!(program_name("2.1.3"), "2.1.3");
+    }
+
+    #[test]
+    fn release_assets_take_the_launch_name() {
+        let grok = "/Users/pw/.grok/downloads/agent-host-2.0.25-macos-aarch64";
+        assert_eq!(resolve_program_name(grok, Some("/Users/pw/.local/bin/grok")), "grok");
+        assert_eq!(resolve_program_name(grok, Some(grok)), "agent-host-2.0.25-macos-aarch64");
+        assert_eq!(resolve_program_name(grok, None), "agent-host-2.0.25-macos-aarch64");
+        // Unversioned binaries keep their resolved name (`vi` → `vim`).
+        assert_eq!(resolve_program_name("/usr/bin/vim", Some("/usr/bin/vi")), "vim");
+        assert_eq!(resolve_program_name("/usr/bin/python3.12", Some("python3")), "python3.12");
+        let claude = "/Users/pw/.local/share/claude/versions/2.1.319";
+        assert_eq!(resolve_program_name(claude, Some("/Users/pw/.local/bin/claude")), "claude");
     }
 
     #[test]

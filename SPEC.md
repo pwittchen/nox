@@ -191,7 +191,9 @@ so they carry over unchanged.
      a shell running a script matches agents by the script's name (Junie's `~/.local/bin/junie`
      is a bash launcher that keeps the real binary as a child), other scripts stay `>_`;
      an executable named after a version takes the name of its install directory
-     (`~/.local/share/claude/versions/2.1.319` → `claude`),
+     (`~/.local/share/claude/versions/2.1.319` → `claude`), and a release-asset binary with a
+     version in its name reached through a symlink takes the symlink's name (Grok Build's
+     `~/.local/bin/grok` → `agent-host-2.0.25-macos-aarch64` → `grok`),
   3. the title set via OSC 0/2, matched by known prefixes (e.g. `✳ Claude Code`),
   4. otherwise the default terminal icon `>_`.
   While an agent is detected in the pane (see 4.8) and running, its icon is kept even when later
