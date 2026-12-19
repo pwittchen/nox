@@ -349,7 +349,7 @@ panes = [{ command = "cargo watch -x check" }, { command = "git log --oneline -2
       <!-- ============================================================ agents -->
       <section class="doc" id="agents">
         <h2><a class="anchor" href="#agents">Agent panes</a></h2>
-        <p>nox recognizes panes running a coding agent — <strong>Claude Code, Codex, Gemini CLI</strong>, GitHub Copilot CLI, Aider, Cursor Agent, opencode, Amp, Goose, Junie and others, plus anything you add under <a href="#config"><code>[agents.&lt;name&gt;]</code></a>. No setup needed. nox runs no model itself; it hosts agents, it isn't one.</p>
+        <p>nox recognizes panes running a coding agent — <strong>Claude Code, Codex, Gemini CLI</strong>, GitHub Copilot CLI, Aider, Cursor Agent, opencode, Amp, Goose, Junie, Grok CLI and others, plus anything you add under <a href="#config"><code>[agents.&lt;name&gt;]</code></a>. No setup needed. nox runs no model itself; it hosts agents, it isn't one.</p>
         <p>Each agent has a <strong>name</strong> (the pane's name, set by renaming the pane or with <code>nox name</code>; otherwise its kind, e.g. <code>claude</code>, <code>claude-2</code>) and a <strong>state</strong>:</p>
         <dl class="docs-dots">
           <div><dt><i class="dot y"></i>working</dt><dd>Busy on a turn. The dot pulses gently; the header shows how long (<code>working · 4m 12s</code>).</dd></div>

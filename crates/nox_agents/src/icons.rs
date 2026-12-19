@@ -85,6 +85,7 @@ builtin_icons!(
     "antigravity",
     "aictl",
     "junie",
+    "grok",
     // languages / runtimes
     "python",
     "java",
@@ -171,6 +172,7 @@ pub const BUILTIN_AGENT_KINDS: &[(&str, &str)] = &[
     ("agy", "antigravity"),
     ("aictl", "aictl"),
     ("junie", "junie"),
+    ("grok", "grok"),
 ];
 
 /// Executable → built-in agent kind.
@@ -192,6 +194,8 @@ const AGENT_EXES: &[(&str, &str)] = &[
     ("antigravity", "agy"),
     ("aictl", "aictl"),
     ("junie", "junie"),
+    ("grok", "grok"),
+    ("grok-cli", "grok"),
 ];
 
 /// Executable → built-in icon. Agent executables come from [`AGENT_EXES`].
@@ -386,6 +390,7 @@ const AGENT_PACKAGES: &[(&str, &str)] = &[
     ("opencode-ai", "opencode"),
     ("@sourcegraph/amp", "amp"),
     ("@jetbrains/junie-cli", "junie"),
+    ("@vibe-kit/grok-cli", "grok"),
     ("aider-chat", "aider"),
 ];
 
@@ -863,6 +868,7 @@ mod tests {
             ("node", &["/x/node_modules/@anthropic-ai/claude-code/cli.js", "--resume", "abc"], "claude"),
             ("node", &["/x/node_modules/@google/gemini-cli/dist/index.js"], "gemini"),
             ("node", &["/x/node_modules/@jetbrains/junie-cli/dist/index.js"], "junie"),
+            ("bun", &["/x/node_modules/@vibe-kit/grok-cli/dist/index.js"], "grok"),
             ("node", &["server.js"], "node"),
             ("node", &["-e", "console.log(1)"], "node"),
             ("node", &[], "node"),
@@ -1002,6 +1008,7 @@ mod tests {
         assert_eq!(t.icon_for_kind("agy"), Icon::Builtin("antigravity"));
         assert_eq!(t.icon_for_kind("aictl"), Icon::Builtin("aictl"));
         assert_eq!(t.icon_for_kind("junie"), Icon::Builtin("junie"));
+        assert_eq!(t.icon_for_kind("grok"), Icon::Builtin("grok"));
         assert_eq!(builtin_icon_svg("no-such-icon"), None);
     }
 
@@ -1023,6 +1030,8 @@ mod tests {
             ("antigravity", "agy"),
             ("aictl", "aictl"),
             ("junie", "junie"),
+            ("grok", "grok"),
+            ("grok-cli", "grok"),
         ] {
             assert_eq!(t.agent_kind(Some(&p(exe, &[])), None).as_deref(), Some(kind));
         }
