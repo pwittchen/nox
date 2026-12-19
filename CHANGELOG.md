@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3 — 2026-12-19
+
+- Detect Grok Build behind its versioned binary (635431d)
+
 ## 0.7.2 — 2026-12-19
 
 - Add Grok CLI agent icon (68131f0)
