@@ -162,6 +162,15 @@ const observer = new IntersectionObserver(
 document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
 observer.observe(document.querySelector(".showcase"));
 
+// Cards light up under the cursor (style.css, .card::before): one listener for the whole page.
+document.addEventListener("pointermove", (e) => {
+  const card = e.target instanceof Element && e.target.closest(".card");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  card.style.setProperty("--my", `${e.clientY - r.top}px`);
+});
+
 // ---------------------------------------------------------------------------------------------
 // Hero tagline types itself out.
 const typed = document.querySelector(".typed");
