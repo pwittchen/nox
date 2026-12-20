@@ -13,9 +13,8 @@ bun run preview   # build, then serve dist/ (PORT env var, default 3000)
 Look: Linear/shadcn style on top of the app's `nox` palette (the colour tokens in `style.css`
 mirror SPEC.md §9; don't change them): hairline borders (`--line`), a top-edge highlight on raised
 surfaces (`--highlight`), a soft glow and faint 64px grid behind the hero, a "See what's new" pill
-to the latest release notes, and cards lit under the cursor (`script.js`). Every home page section
-starts with a small shell-line label (`.eyebrow`). The showcase window keeps the active theme's
-own colours so it looks like the app.
+to the latest release notes, and cards lit under the cursor (`script.js`). The showcase window keeps
+the active theme's own colours so it looks like the app.
 
 The version pill in the download section is plain HTML; the release workflow bumps it (and the
 version in the `cargo test` demo in `script.js`) via `scripts/release/set_website_version.sh`.
