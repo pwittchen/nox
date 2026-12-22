@@ -316,20 +316,20 @@ button.install-cmd code {
 .showcase { max-width: 1088px; margin: 0 auto; padding-bottom: 128px; }
 
 .nw {
-  /* Theme tokens, starting as the built-in palette in the page's light / dark (so the window
-     doesn't flash on load); script.js swaps them when a theme chip is picked. */
-  --t-bg: light-dark(#ffffff, #18191b);
-  --t-sidebar: light-dark(#f7f7f8, #1c1d20);
-  --t-fg: light-dark(#1d1d1f, #e6e6e8);
-  --t-muted: light-dark(#8a8a8e, #8a8a8f);
-  --t-border: light-dark(#e6e6e8, #2a2a2e);
-  --t-accent: light-dark(#0891b2, #22d3ee);
-  --t-red: light-dark(#c4262e, #f07178);
-  --t-green: light-dark(#18792f, #8bd49c);
-  --t-yellow: light-dark(#8a6a00, #e6c07b);
-  --t-blue: light-dark(#0b63ce, #6cb6ff);
-  --t-magenta: light-dark(#a5307f, #f075c1);
-  --t-cyan: light-dark(#0a7a8c, #5ccfe6);
+  /* Theme tokens, starting as the built-in dark palette on light and dark pages alike;
+     script.js swaps them when a theme chip is picked. */
+  --t-bg: #18191b;
+  --t-sidebar: #1c1d20;
+  --t-fg: #e6e6e8;
+  --t-muted: #8a8a8f;
+  --t-border: #2a2a2e;
+  --t-accent: #22d3ee;
+  --t-red: #f07178;
+  --t-green: #8bd49c;
+  --t-yellow: #e6c07b;
+  --t-blue: #6cb6ff;
+  --t-magenta: #f075c1;
+  --t-cyan: #5ccfe6;
   --t-elevated: color-mix(in srgb, var(--t-fg) 9%, var(--t-bg));
   --t-claude: color-mix(in srgb, #d97757 72%, var(--t-fg));
   display: flex;
@@ -340,10 +340,10 @@ button.install-cmd code {
   color: var(--t-fg);
   font: 13px var(--font-ui);
   letter-spacing: 0;
-  /* A soft shadow lifts the window off the light page; none in dark. */
+  /* A shadow lifts the window off the light page; none in dark. */
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--t-fg) 12%, transparent),
-    0 1px 3px light-dark(rgb(0 0 0 / 5%), transparent),
-    0 16px 48px light-dark(rgb(0 0 0 / 12%), transparent);
+    0 4px 12px light-dark(rgb(0 0 0 / 12%), transparent),
+    0 24px 64px light-dark(rgb(0 0 0 / 28%), transparent);
   transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
 }
 .nw .ic {
@@ -597,6 +597,17 @@ kbd {
 .agents-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 48px; align-items: center; }
 .notes { display: grid; gap: 28px; }
 
+/* Dark on light pages too, like the window preview: the dark tokens from the top of the file. */
+.agents .cli-window {
+  --text: #e6e6e8;
+  --text-muted: #8a8a8f;
+  --border: #2a2a2e;
+  --accent: #22d3ee;
+  --card: #18191b;
+  --red: #f07178;
+  --green: #8bd49c;
+  color-scheme: dark;
+}
 .cli-window {
   overflow: hidden;
   border: 1px solid var(--border);

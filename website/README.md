@@ -13,7 +13,8 @@ bun run preview   # build, then serve dist/ (PORT env var, default 3000)
 Look: minimal, on top of the app's `nox` palette (the colour tokens in `style.css` mirror SPEC.md §9;
 don't change them): plain type, hairline borders (`--line`), one filled button, no feature cards, glows or
 scroll effects. The window preview is the only animation and keeps the active theme's own colours so
-it looks like the app. The landing page stays short; details (shortcuts, config, agents) belong in
+it looks like the app; it starts in the dark `nox` palette on light pages too, and the chips below it
+switch themes (`nox-light` is the light one). The landing page stays short; details (shortcuts, config, agents) belong in
 the docs.
 
 The version link in the download section is plain HTML; the release workflow bumps it (and the
