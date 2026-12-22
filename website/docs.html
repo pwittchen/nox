@@ -339,7 +339,7 @@ panes = [{ command = "cargo watch -x check" }, { command = "git log --oneline -2
           <li>an agent needs input, or finishes a long turn.</li>
         </ul>
         <p>Nothing fires for the pane in front of you. Several triggers within 3&nbsp;s play one chime, and a pane chimes at most once until you visit it. Clicking a notification brings you straight to the pane.</p>
-        <p>Turn the chime off with <code>terminal.attention_sound = false</code> (its volume is <code>terminal.attention_sound_volume</code>) and notifications with <code>terminal.notifications = false</code>, or in Settings → Terminal. Notifications follow your Focus / Do Not Disturb settings; macOS asks for permission the first time one is posted.</p>
+        <p>Turn the chime off with <code>terminal.attention_sound = false</code> (pick another tone with <code>terminal.attention_sound_name</code>, set its volume with <code>terminal.attention_sound_volume</code>) and notifications with <code>terminal.notifications = false</code>, or in Settings → Terminal. Notifications follow your Focus / Do Not Disturb settings; macOS asks for permission the first time one is posted.</p>
         <p>The terminal bell is separate: <code>terminal.bell = "visual"</code> flashes the pane header, <code>"sound"</code> beeps, <code>"none"</code> ignores it. A bell in a background tab marks it with a blue dot.</p>
       </section>
 
@@ -598,6 +598,7 @@ option_as_meta = "auto"      # "auto" | "left" | "right" | "both" | "none"
 bold_is_bright = false
 bell = "visual"              # "visual" | "sound" | "none"
 attention_sound = true       # soft chime when a job finishes or waits for you unseen
+attention_sound_name = "chime" # "chime" | "marimba" | "drop" | "duet" | "glow" | "bass" | "wood"
 attention_sound_volume = 0.4 # 0.0–1.0
 notifications = true         # macOS notification for the same events
 attention_min_duration = 10  # s; shorter commands finish quietly

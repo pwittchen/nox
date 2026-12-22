@@ -422,6 +422,7 @@ fn from_table(root: &Table, notices: &mut Vec<Notice>) -> Config {
         s.bool("bold_is_bright", &mut t.bold_is_bright);
         s.enumeration("bell", &mut t.bell);
         s.bool("attention_sound", &mut t.attention_sound);
+        s.enumeration("attention_sound_name", &mut t.attention_sound_name);
         s.float("attention_sound_volume", &mut t.attention_sound_volume);
         s.bool("notifications", &mut t.notifications);
         s.int("attention_min_duration", &mut t.attention_min_duration);

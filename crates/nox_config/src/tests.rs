@@ -51,6 +51,7 @@ sidebar_width = 300
 osc52 = "read-write"
 grapheme_width = "legacy"
 padding = [2, 4]
+attention_sound_name = "drop"
 attention_sound_volume = 1
 
 [agents.claude]
@@ -81,6 +82,7 @@ command_palette = ""
     assert_eq!(c.terminal.osc52, Osc52::ReadWrite);
     assert_eq!(c.terminal.grapheme_width, GraphemeWidth::Legacy);
     assert_eq!(c.terminal.padding, [2, 4]);
+    assert_eq!(c.terminal.attention_sound_name, AttentionSound::Drop);
     assert_eq!(c.terminal.attention_sound_volume, 1.0);
     let claude = &c.agents.defs["claude"];
     assert_eq!(claude.command, "claude --model opus");
@@ -150,6 +152,7 @@ dim_inactive_panes = 2.0
 
 [terminal]
 scrollback = 200000
+attention_sound_name = "siren"
 attention_sound_volume = 1.5
 cursor_style = "bar"
 padding = [1]
@@ -168,6 +171,7 @@ resume = "x"
         "ui.pane_header",
         "ui.dim_inactive_panes",
         "terminal.scrollback",
+        "terminal.attention_sound_name",
         "terminal.attention_sound_volume",
         "terminal.padding",
         "tabs.sidebar_width",
@@ -638,6 +642,7 @@ fn config_enums_round_trip() {
         CursorStyle,
         OptionAsMeta,
         Bell,
+        AttentionSound,
         CloseOnExit,
         Osc52,
         GraphemeWidth,

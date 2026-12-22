@@ -4,9 +4,9 @@
 use std::sync::OnceLock;
 
 use crate::model::{
-    AgentRestore, AgentScope, Bell, CloseOnExit, Config, ConfigEnum, CursorStyle, Deliver, GraphemeWidth,
-    Mode, NewTabCwd, OptionAsMeta, Osc52, SidebarWorkspaces, SizeAppliesTo, TabTitle, TabsPosition,
-    WorktreeOpens,
+    AgentRestore, AgentScope, AttentionSound, Bell, CloseOnExit, Config, ConfigEnum, CursorStyle, Deliver,
+    GraphemeWidth, Mode, NewTabCwd, OptionAsMeta, Osc52, SidebarWorkspaces, SizeAppliesTo, TabTitle,
+    TabsPosition, WorktreeOpens,
 };
 
 /// Sidebar sections of the Settings window, mirroring the config tables.
@@ -453,9 +453,16 @@ fn build() -> Vec<SettingMeta> {
         ),
         m(
             Terminal,
+            "terminal.attention_sound_name",
+            "Attention tone",
+            "Which soft sound to play.",
+            Enum(AttentionSound::NAMES),
+        ),
+        m(
+            Terminal,
             "terminal.attention_sound_volume",
             "Attention volume",
-            "Volume of the attention chime.",
+            "Volume of the attention sound.",
             float(0.0, 1.0, 0.05),
         ),
         m(

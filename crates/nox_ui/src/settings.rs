@@ -330,12 +330,11 @@ impl SettingsView {
                     )
                     .into_any_element(),
             ),
-            "terminal.attention_sound_volume" => Some(
+            "terminal.attention_sound_name" => Some(
                 div()
-                    .child(button("preview-sound", "Preview", &theme).on_click(|_, _, cx| {
-                        let vol = Settings::global(cx).config.terminal.attention_sound_volume as f32;
-                        let path = crate::assets::resources_dir().join("sounds/attention.caf");
-                        nox_mac::play_sound(&path, vol);
+                    .flex()
+                    .child(button("preview-sound", "Preview Sound", &theme).on_click(|_, _, cx| {
+                        crate::attention::play(&Settings::global(cx).config);
                     }))
                     .into_any_element(),
             ),

@@ -2,9 +2,11 @@
 //! looking at finishes or needs them (SPEC §7.11).
 
 use std::collections::HashSet;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use nox_agents::AgentState;
+use nox_config::AttentionSound;
 use nox_layout::PaneId;
 
 #[derive(Default)]
@@ -23,6 +25,19 @@ pub fn pane_from_notification(id: &str) -> Option<PaneId> {
     id.strip_prefix("pane-")?.parse().ok().map(PaneId)
 }
 
+/// The file of a bundled attention sound.
+fn sound_path(sound: AttentionSound) -> PathBuf {
+    crate::assets::resources_dir().join(format!("sounds/{sound}.caf"))
+}
+
+/// Plays the configured attention sound at the configured volume.
+pub fn play(cfg: &nox_config::Config) {
+    let path = sound_path(cfg.terminal.attention_sound_name);
+    if path.exists() {
+        nox_mac::play_sound(&path, cfg.terminal.attention_sound_volume as f32);
+    }
+}
+
 impl Attention {
     /// The pane was visited: it may chime again, and its notification goes away.
     pub fn visited(&mut self, pane: PaneId) {
@@ -34,10 +49,7 @@ impl Attention {
     pub fn trigger(&mut self, pane: PaneId, title: &str, body: &str, cfg: &nox_config::Config) {
         let now = Instant::now();
         if cfg.terminal.attention_sound && self.should_chime(pane, now) {
-            let path = crate::assets::resources_dir().join("sounds/attention.caf");
-            if path.exists() {
-                nox_mac::play_sound(&path, cfg.terminal.attention_sound_volume as f32);
-            }
+            play(cfg);
         }
         self.chimed.insert(pane);
         if cfg.terminal.notifications {
@@ -91,6 +103,8 @@ pub fn agent_text(
 
 #[cfg(test)]
 mod tests {
+    use nox_config::ConfigEnum as _;
+
     use super::*;
 
     #[test]
@@ -105,6 +119,14 @@ mod tests {
         assert!(!a.should_chime(PaneId(1), t + Duration::from_secs(10)), "not visited yet");
         a.chimed.remove(&PaneId(1));
         assert!(a.should_chime(PaneId(1), t + Duration::from_secs(10)));
+    }
+
+    #[test]
+    fn every_sound_is_bundled() {
+        for name in AttentionSound::NAMES {
+            let path = sound_path(AttentionSound::parse(name).unwrap());
+            assert!(path.is_file(), "{}", path.display());
+        }
     }
 
     #[test]

@@ -164,6 +164,7 @@ copy_on_select = true
 option_as_meta = "auto"      # "auto" | "left" | "right" | "both" | "none"
 bell = "visual"              # "visual" | "sound" | "none"
 attention_sound = true
+attention_sound_name = "chime" # "chime" | "marimba" | "drop" | "duet" | "glow" | "bass" | "wood"
 notifications = true
 attention_min_duration = 10  # s
 

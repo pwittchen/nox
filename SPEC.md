@@ -926,9 +926,13 @@ corner or a divider.
   tab), so typing at a prompt never chimes or notifies.
 
 **Sound**
-- A bundled, soft and light tone (`assets/sounds/attention.caf`, ~0.3 s, gentle attack, no sharp
+- A bundled, soft and light tone (`assets/sounds/<name>.caf`, under 1 s, gentle attack, no sharp
   transients, quiet by default), played through `NSSound` at `terminal.attention_sound_volume`
   (0.0–1.0, default 0.4). It respects the system output device and mute.
+- `terminal.attention_sound_name` picks the tone: `chime` (default; high and light), `marimba` (one
+  muted wooden note), `drop` (a small water drop), `duet` (two mellow rising notes), `glow` (a
+  warm, low chord that swells in and out), `bass` (a deep, muffled note) or `wood` (two soft, dry
+  knocks). `scripts/make_chime.py` synthesizes them all.
 - Not irritating: several triggers within 3 s (e.g. several panes finishing together) play one
   chime; the same pane chimes at most once until it is visited again. It is independent of
   `terminal.bell` (7.10), which only reacts to the BEL character.
@@ -957,9 +961,10 @@ corner or a divider.
 
 **Settings**
 - Both are on by default and turned off separately: `terminal.attention_sound = false`,
-  `terminal.notifications = false`, in Settings → Terminal (two switches, a volume slider with a
-  preview button, a "notify for commands longer than" stepper) or in `config.toml` by hand. Like
-  every setting, the change applies immediately from either place (see 5.9 and 11).
+  `terminal.notifications = false`, in Settings → Terminal (two switches, a tone picker with a
+  **Preview Sound** button that plays it at the set volume, a volume slider, a "notify for
+  commands longer than" stepper) or in `config.toml` by hand. Like every setting, the change
+  applies immediately from either place (see 5.9 and 11).
 
 ### 7.12 Coding agents
 Features for panes that run coding agents (see 4.8). All of them work without any setup;
@@ -1501,6 +1506,7 @@ option_as_meta = "auto"      # "auto" | "left" | "right" | "both" | "none"
 bold_is_bright = false
 bell = "visual"              # "visual" | "sound" | "none"
 attention_sound = true       # soft chime when a job finishes or waits for input unseen (see 7.11)
+attention_sound_name = "chime" # "chime" | "marimba" | "drop" | "duet" | "glow" | "bass" | "wood"
 attention_sound_volume = 0.4 # 0.0–1.0
 notifications = true         # macOS notification when a job finishes or waits for input unseen (see 7.11)
 attention_min_duration = 10  # s; shorter commands finish without a chime or notification
@@ -1658,7 +1664,7 @@ nox/
 ├── assets/
 │   ├── icons/                  # SVG line icons (1.5px stroke)
 │   ├── fonts/                  # bundled terminal + interface fonts and their OFL licenses (see 5.10)
-│   ├── sounds/                 # attention.caf (see 7.11)
+│   ├── sounds/                 # attention sounds (see 7.11)
 │   └── app/                    # .icns, Info.plist, nox.entitlements
 ├── scripts/
 │   ├── ci/                     # audit_summary.sh, coverage_summary.sh (CI run summary)

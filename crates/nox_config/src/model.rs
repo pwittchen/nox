@@ -104,6 +104,18 @@ config_enum!(
     Bell { Visual => "visual", Sound => "sound", None => "none" } default Visual
 );
 config_enum!(
+    /// `terminal.attention_sound_name`: a bundled sound, `assets/sounds/<name>.caf`.
+    AttentionSound {
+        Chime => "chime",
+        Marimba => "marimba",
+        Drop => "drop",
+        Duet => "duet",
+        Glow => "glow",
+        Bass => "bass",
+        Wood => "wood",
+    } default Chime
+);
+config_enum!(
     /// `terminal.close_on_exit`.
     CloseOnExit { Always => "always", Clean => "clean", Never => "never" } default Clean
 );
@@ -360,6 +372,7 @@ pub struct TerminalConfig {
     pub bold_is_bright: bool,
     pub bell: Bell,
     pub attention_sound: bool,
+    pub attention_sound_name: AttentionSound,
     pub attention_sound_volume: f64,
     pub notifications: bool,
     /// Seconds.
@@ -391,6 +404,7 @@ impl Default for TerminalConfig {
             bold_is_bright: false,
             bell: Bell::Visual,
             attention_sound: true,
+            attention_sound_name: AttentionSound::Chime,
             attention_sound_volume: 0.4,
             notifications: true,
             attention_min_duration: 10,
