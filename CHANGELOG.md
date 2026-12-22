@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 — 2026-12-22
+
+- Add six more attention sounds to choose from (26a5fbb)
+- Cancel a running website deploy when a newer one starts (50175c5)
+- Turn the copy animation on by default (62cdc0c)
+- Ignore the new git2 advisory in cargo audit (7c1fa7f)
+- Add copy and paste animations to the terminal (1db80e0)
+- Remove the second demo video from the website (2336daf)
+- Keep the website's mock and code block dark in light mode (8ccbf85)
+- Add a subtle shadow under the website's app window in light mode (5af33e6)
+- Use UI font for the contact role line on the website (2a13d80)
+- Stop the website preview from flashing dark in light mode (d6f6a9a)
+- Make the website more minimal (bd6c465)
+- Remove the dotted section labels above the website headings (6790989)
+- Restyle the website in a Linear-style look with section labels, a release notes pill in the hero and cards lit under the cursor (89973f4)
+
 ## 0.7.3 — 2026-12-19
 
 - Detect Grok Build behind its versioned binary (635431d)
