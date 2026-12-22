@@ -649,7 +649,7 @@ kbd {
 }
 .contact-body { flex: 1; min-width: 0; }
 .contact-name { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
-.contact-role { margin: 2px 0 0; font: 13px var(--font-mono); color: var(--accent); }
+.contact-role { margin: 2px 0 0; font-size: 13px; color: var(--accent); }
 .contact-links { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); }
 .contact-links .dot { margin: 0 6px; }
 .contact-links a { white-space: nowrap; }
