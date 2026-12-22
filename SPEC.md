@@ -847,7 +847,7 @@ corner or a divider.
   program asked). `terminal.copy_on_select = true`: finishing a selection (drag, double- or
   triple-click) copies it and shows a "Copied to clipboard" toast; a plain click copies
   nothing. Trailing whitespace is trimmed on copy.
-- `terminal.copy_animation = false`: when on, copying a selection (`⌘C` or copy on select) sweeps
+- `terminal.copy_animation = true`: copying a selection (`⌘C` or copy on select) sweeps
   a soft band of light over it, left to right in 300 ms, behind the text and in step on all
   lines, brightening the selection's outline as it passes. It uses the theme's `text` color. The
   selection stays. Never shown under Reduce Motion.
@@ -1493,7 +1493,7 @@ cursor_style = "block"       # "block" | "bar" | "underline"
 cursor_blink = false
 padding = [8, 6]             # [horizontal, vertical] px
 copy_on_select = true
-copy_animation = false       # sweep of light over the selection when it is copied
+copy_animation = true        # sweep of light over the selection when it is copied
 paste_animation = true       # sweep of light over pasted text when it appears
 confirm_multiline_paste = true
 word_separators = " ()[]{}',\"`│"

@@ -3327,14 +3327,16 @@ pub(crate) mod tests {
     }
 
     #[gpui::test]
-    fn copy_animation_is_opt_in(cx: &mut TestAppContext) {
-        let (pane, cx) = open(cx, silent(), PaneSpawn::default());
+    fn copy_animation_can_be_turned_off(cx: &mut TestAppContext) {
+        let mut cfg = silent();
+        assert!(cfg.terminal.copy_animation, "on by default");
+        cfg.terminal.copy_animation = false;
+        let (pane, cx) = open(cx, cfg.clone(), PaneSpawn::default());
         feed(&pane, cx, b"word");
         cx.dispatch_action(SelectAll);
         cx.dispatch_action(Copy);
-        assert!(pane.read_with(cx, |p, _| p.copy_sweep.is_none()), "off by default");
+        assert!(pane.read_with(cx, |p, _| p.copy_sweep.is_none()), "turned off");
 
-        let mut cfg = silent();
         cfg.terminal.copy_animation = true;
         let configure = |cx: &mut VisualTestContext, reduce_motion| {
             let a11y = nox_mac::Accessibility { reduce_motion, ..Default::default() };

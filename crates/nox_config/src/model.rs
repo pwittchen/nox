@@ -383,7 +383,7 @@ impl Default for TerminalConfig {
             cursor_blink: false,
             padding: [8, 6],
             copy_on_select: true,
-            copy_animation: false,
+            copy_animation: true,
             paste_animation: true,
             confirm_multiline_paste: true,
             word_separators: " ()[]{}',\"`│".into(),
