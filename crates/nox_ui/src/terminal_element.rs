@@ -28,6 +28,7 @@ use nox_terminal::alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor
 use crate::pane::{GridGeom, Pane};
 use crate::scroll::Thumb;
 use crate::settings_state::Settings;
+use crate::sweep::{self, Glint};
 use crate::theme::{Theme, to_hsla};
 
 /// Terminal font settings resolved from the config.
@@ -114,6 +115,8 @@ pub struct Prepaint {
     geom: GridGeom,
     bg_quads: Vec<Quad>,
     highlight_quads: Vec<Quad>,
+    /// The copy / paste animation, over the selection highlight.
+    glints: Vec<(Glint, Hsla)>,
     texts: Vec<TextSeg>,
     deco_quads: Vec<Quad>,
     cursor: Option<CursorPaint>,
@@ -315,7 +318,10 @@ impl Element for TerminalElement {
 
         // Advance a running wheel animation.
         let now = Instant::now();
-        self.pane.update(cx, |pane, cx| pane.step_scroll_animation(now, window, cx));
+        self.pane.update(cx, |pane, cx| {
+            pane.step_scroll_animation(now, window, cx);
+            pane.step_sweeps(now, window);
+        });
 
         let pane = self.pane.read(cx);
         let font_size = pane.font_size(&settings);
@@ -334,6 +340,7 @@ impl Element for TerminalElement {
                 geom,
                 bg_quads: vec![],
                 highlight_quads: vec![],
+                glints: vec![],
                 texts: vec![],
                 deco_quads: vec![],
                 cursor: None,
@@ -361,12 +368,17 @@ impl Element for TerminalElement {
         let scroll_alpha = pane.scrollbar_alpha(now, cfg.terminal.always_show_scrollbar);
         let scrollbar_active = pane.scrollbar_active();
         let new_output = pane.new_output_below;
+        let copy_sweep = pane.copy_sweep_progress(now);
+        let paste_sweep = pane.paste_sweep_progress(now);
+        let mut paste_rows = Vec::new();
+        let mut paste_inverse = false;
 
         let text_system = window.text_system().clone();
         let fsz = px(font_size);
 
         let mut bg_quads = Vec::new();
         let mut highlight_quads = Vec::new();
+        let mut selection_rows = Vec::new();
         let mut texts = Vec::new();
         let mut deco_quads = Vec::new();
         let mut cursor = None;
@@ -382,6 +394,21 @@ impl Element for TerminalElement {
             let colors = term.colors();
             let mode = *term.mode();
             let selection = term.selection.as_ref().and_then(|s| s.to_range(&term));
+
+            for r in paste_sweep.iter().flat_map(|(_, rows)| *rows) {
+                // Shells show a paste in inverse video, where the text color wouldn't be visible.
+                let line = Line(r.line as i32 - history);
+                if line >= grid.topmost_line() && line <= grid.bottommost_line() && r.first < tcols {
+                    paste_inverse |= grid[line][Column(r.first)].flags.contains(Flags::INVERSE);
+                }
+                let vrow = r.line as i32 - history + offset;
+                if (0..screen.min(rows as i32)).contains(&vrow) {
+                    paste_rows.push(Bounds::new(
+                        point(origin.x + cell_w * r.first as f32, origin.y + cell_h * vrow as f32 + frac),
+                        size(cell_w * (r.last + 1 - r.first) as f32, cell_h),
+                    ));
+                }
+            }
 
             // Viewport rows to draw: an extra row above when there is a sub-line offset.
             let extra = i32::from(frac > px(0.) && offset < history);
@@ -543,13 +570,12 @@ impl Element for TerminalElement {
                             let c1 = if line == end.line { end.column.0 } else { tcols - 1 };
                             (c0, c1)
                         };
-                        highlight_quads.push(Quad {
-                            bounds: Bounds::new(
-                                point(origin.x + cell_w * c0 as f32, y),
-                                size(cell_w * (c1 + 1 - c0) as f32, cell_h),
-                            ),
-                            color: theme.selection,
-                        });
+                        let bounds = Bounds::new(
+                            point(origin.x + cell_w * c0 as f32, y),
+                            size(cell_w * (c1 + 1 - c0) as f32, cell_h),
+                        );
+                        selection_rows.push(bounds);
+                        highlight_quads.push(Quad { bounds, color: theme.selection });
                     }
                 }
 
@@ -671,12 +697,26 @@ impl Element for TerminalElement {
             Some((c.bounds.origin, shaped, cell_h))
         });
 
+        // In the text color: light on dark themes, dark on light ones.
+        let paste_color = if paste_inverse { theme.bg } else { theme.text };
+        let sweeps = [
+            (copy_sweep, &selection_rows, theme.text),
+            (paste_sweep.map(|(t, _)| t), &paste_rows, paste_color),
+        ];
+        let mut glints = Vec::new();
+        for (t, rows, color) in sweeps {
+            if let Some(t) = t {
+                glints.extend(sweep::glints(rows, t, window.scale_factor()).into_iter().map(|g| (g, color)));
+            }
+        }
+
         self.pane.update(cx, |p, _| p.geom = Some(geom.clone()));
 
         Prepaint {
             geom,
             bg_quads,
             highlight_quads,
+            glints,
             texts,
             deco_quads,
             cursor,
@@ -719,6 +759,11 @@ impl Element for TerminalElement {
             }
             for q in pre.highlight_quads.drain(..) {
                 window.paint_quad(fill(q.bounds, q.color));
+            }
+            for (g, color) in pre.glints.drain(..) {
+                let stop = |alpha, at| gpui::linear_color_stop(color.opacity(alpha), at);
+                window
+                    .paint_quad(fill(g.bounds, gpui::linear_gradient(90., stop(g.from, 0.), stop(g.to, 1.))));
             }
             // Rows are counted from the first drawn row, which is the extra one above the
             // viewport when there is a sub-line offset.

@@ -350,6 +350,10 @@ pub struct TerminalConfig {
     /// `[horizontal, vertical]` px.
     pub padding: [u32; 2],
     pub copy_on_select: bool,
+    /// Sweep a band of light over the selection when it is copied.
+    pub copy_animation: bool,
+    /// Sweep a band of light over pasted text when it appears.
+    pub paste_animation: bool,
     pub confirm_multiline_paste: bool,
     pub word_separators: String,
     pub option_as_meta: OptionAsMeta,
@@ -379,6 +383,8 @@ impl Default for TerminalConfig {
             cursor_blink: false,
             padding: [8, 6],
             copy_on_select: true,
+            copy_animation: false,
+            paste_animation: true,
             confirm_multiline_paste: true,
             word_separators: " ()[]{}',\"`│".into(),
             option_as_meta: OptionAsMeta::Auto,

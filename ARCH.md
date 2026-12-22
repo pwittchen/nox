@@ -89,6 +89,7 @@ Only `nox_ui` and `nox` depend on GPUI; everything else builds and tests without
 | `root_actions.rs`     | every app action handler + the palette pickers (commands, tabs, workspaces, agents, themes, appearance, send-to) |
 | `pane.rs`             | `Pane` entity: session, title/cwd/icon/branch, status, agent tracker, keyboard/IME, mouse, selection, links, find, scrolling, header |
 | `terminal_element.rs` | the grid as a custom `Element`: snapshot under a short lock, merged background quads, style runs snapped to the cell grid, cursor, selection, search, scrollbar |
+| `sweep.rs`            | geometry of the copy / paste animations: the gradients to paint over the text at a given progress; pasted text is found on the screen by `nox_terminal::locate` |
 | `coop.rs`             | control-socket bridge: IPC requests on the main thread; `wait` / `inbox --wait` / `claim --wait` / deferred `send` are held waiters, re-checked on state changes |
 | `attention.rs`        | chime + notification rules (dedupe, once per pane until visited) |
 | `persist.rs`          | session snapshot / restore, resume planning, resume sheet |

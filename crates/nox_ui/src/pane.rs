@@ -22,6 +22,7 @@ use nox_terminal::alacritty_terminal::selection::{Selection, SelectionType};
 use nox_terminal::alacritty_terminal::term::TermMode;
 use nox_terminal::alacritty_terminal::term::search::{Match, RegexIter, RegexSearch};
 use nox_terminal::keys::{self, KeyInput, KeyModes, Mods};
+use nox_terminal::locate::{self, TextRow};
 use nox_terminal::mouse::{self, MouseAction, MouseMods};
 use nox_terminal::{OscEvent, SpawnOptions, TerminalEvent, TerminalSession};
 
@@ -32,6 +33,7 @@ use crate::actions::{
 use crate::icons::{IconRegistry, icon_element};
 use crate::scroll::{SCROLLBAR_HIT_WIDTH, ScrollState, Thumb};
 use crate::settings_state::Settings;
+use crate::sweep;
 use crate::terminal_element::{TerminalElement, position_to_point};
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme::Theme;
@@ -139,6 +141,19 @@ impl AgentInfo {
     }
 }
 
+/// How long after a paste its echo can still start the paste animation.
+const PASTE_ECHO_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// A paste animation (`terminal.paste_animation`): waits for the program to show the text.
+struct PasteSweep {
+    needle: Vec<char>,
+    pasted: Instant,
+    /// Where the same text already was before the paste.
+    before: Option<Vec<TextRow>>,
+    /// When the text showed up, and where.
+    shown: Option<(Instant, Vec<TextRow>)>,
+}
+
 pub struct Pane {
     pub id: PaneId,
     pub session: Option<TerminalSession>,
@@ -193,6 +208,9 @@ pub struct Pane {
     selecting: Option<SelectionType>,
     pending_selection: Option<Selection>,
     autoscroll: Option<Task<()>>,
+    /// When the running copy animation began (`terminal.copy_animation`).
+    copy_sweep: Option<Instant>,
+    paste_sweep: Option<PasteSweep>,
     pub hovered_link: Option<HoveredLink>,
     pub find: Option<FindState>,
     pub marked_text: Option<String>,
@@ -297,6 +315,8 @@ impl Pane {
             selecting: None,
             pending_selection: None,
             autoscroll: None,
+            copy_sweep: None,
+            paste_sweep: None,
             hovered_link: None,
             find: None,
             marked_text: None,
@@ -1074,15 +1094,25 @@ impl Pane {
                 "Paste",
                 move |window, cx| {
                     let _ = this.update(cx, |this, cx| {
-                        if let Some(s) = &this.session {
-                            s.paste(&text);
-                        }
-                        this.user_typed(cx);
+                        this.send_paste(&text, cx);
                         window.focus(&this.focus_handle);
                     });
                 },
             );
             return;
+        }
+        self.send_paste(text, cx);
+    }
+
+    fn send_paste(&mut self, text: &str, cx: &mut Context<Self>) {
+        let Some(s) = &self.session else { return };
+        let settings = Settings::global(cx);
+        self.paste_sweep = None;
+        if settings.config.terminal.paste_animation && !settings.reduce_motion() {
+            // Before sending, so that the echo can't be there yet.
+            let needle = locate::needle(text);
+            let before = locate::locate(&s.term().lock(), &needle);
+            self.paste_sweep = Some(PasteSweep { needle, pasted: Instant::now(), before, shown: None });
         }
         s.paste(text);
         self.user_typed(cx);
@@ -1153,6 +1183,8 @@ impl Pane {
         }
         let Some((point, side)) = self.grid_point(ev.position) else { return };
         let Some(s) = &self.session else { return };
+        // The sweep belongs to the selection that was copied, not to the one starting here.
+        self.copy_sweep = None;
         let mut term = s.term().lock();
         if ev.modifiers.shift
             && let Some(sel) = term.selection.as_mut()
@@ -1516,6 +1548,46 @@ impl Pane {
         }
     }
 
+    /// Progress of the copy animation at `now`, if one is running.
+    #[must_use]
+    pub fn copy_sweep_progress(&self, now: Instant) -> Option<f32> {
+        sweep::progress(self.copy_sweep?, now)
+    }
+
+    /// Progress of the paste animation at `now`, if one is running, and the text it sweeps over.
+    #[must_use]
+    pub fn paste_sweep_progress(&self, now: Instant) -> Option<(f32, &[TextRow])> {
+        let (started, rows) = self.paste_sweep.as_ref()?.shown.as_ref()?;
+        Some((sweep::progress(*started, now)?, rows))
+    }
+
+    /// Called from the element each frame: start the paste animation once the pasted text is on
+    /// the screen (its output repaints the pane), and keep repainting while an animation runs.
+    pub fn step_sweeps(&mut self, now: Instant, window: &mut Window) {
+        if let (Some(p), Some(s)) = (&mut self.paste_sweep, &self.session)
+            && p.shown.is_none()
+        {
+            let found = locate::locate(&s.term().lock(), &p.needle);
+            if found.is_some() && found != p.before {
+                p.shown = found.map(|rows| (now, rows));
+            }
+        }
+        let copying = self.copy_sweep_progress(now).is_some();
+        let pasting = self.paste_sweep_progress(now).is_some();
+        if copying || pasting {
+            window.request_animation_frame();
+        }
+        if !copying {
+            self.copy_sweep = None;
+        }
+        let waiting = self.paste_sweep.as_ref().is_some_and(|p| {
+            p.shown.is_none() && now.saturating_duration_since(p.pasted) < PASTE_ECHO_TIMEOUT
+        });
+        if !pasting && !waiting {
+            self.paste_sweep = None;
+        }
+    }
+
     // ---- links ----------------------------------------------------------------------------
 
     fn link_at(&self, pos: Point<Pixels>, _cx: &App) -> Option<HoveredLink> {
@@ -1732,6 +1804,11 @@ impl Pane {
             Some(t) if !t.is_empty() => {
                 let trimmed: String = t.lines().map(str::trim_end).collect::<Vec<_>>().join("\n");
                 cx.write_to_clipboard(ClipboardItem::new_string(trimmed));
+                let settings = Settings::global(cx);
+                if settings.config.terminal.copy_animation && !settings.reduce_motion() {
+                    self.copy_sweep = Some(Instant::now());
+                    cx.notify();
+                }
                 true
             }
             _ => false,
@@ -3034,6 +3111,49 @@ pub(crate) mod tests {
     }
 
     #[gpui::test]
+    fn paste_animation_waits_for_the_echo(cx: &mut TestAppContext) {
+        // Without the tty's own echo, so that only `feed` shows the text.
+        let mut cfg = config_running("stty -echo; printf ready; exec cat >/dev/null");
+        let (pane, cx) = open(cx, cfg.clone(), PaneSpawn::default());
+        wait_until(cx, |cx| screen(&pane, cx).contains("ready"));
+        let paste = |cx: &mut VisualTestContext| {
+            pane.update_in(cx, |p, window, cx| p.paste_text("ls", window, cx));
+            cx.run_until_parked();
+        };
+        let shown = |cx: &mut VisualTestContext| {
+            pane.read_with(cx, |p, _| p.paste_sweep.as_ref().map(|s| s.shown.clone().map(|(_, rows)| rows)))
+        };
+        assert!(cfg.terminal.paste_animation, "on by default");
+        cfg.terminal.paste_animation = false;
+        cx.update(|_, cx| cx.set_global(Settings::new(cfg.clone(), nox_mac::Accessibility::default())));
+        paste(cx);
+        assert_eq!(shown(cx), None, "can be turned off");
+
+        cfg.terminal.paste_animation = true;
+        let a11y = nox_mac::Accessibility { reduce_motion: true, ..Default::default() };
+        cx.update(|_, cx| cx.set_global(Settings::new(cfg.clone(), a11y)));
+        paste(cx);
+        assert_eq!(shown(cx), None, "not under Reduce Motion");
+
+        cx.update(|_, cx| cx.set_global(Settings::new(cfg, nox_mac::Accessibility::default())));
+        feed(&pane, cx, b"ls");
+        paste(cx);
+        assert_eq!(shown(cx), Some(None), "the same text from before isn't the echo");
+        feed(&pane, cx, b"ls");
+        let rows = shown(cx).flatten().expect("started by the echo");
+        assert_eq!(rows, [TextRow { line: 0, first: 7, last: 8 }]);
+
+        // Never echoed (a password prompt): given up after a while.
+        paste(cx);
+        pane.update_in(cx, |p, _, cx| {
+            p.paste_sweep.as_mut().unwrap().pasted -= PASTE_ECHO_TIMEOUT;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert_eq!(shown(cx), None);
+    }
+
+    #[gpui::test]
     fn multiline_paste_outside_bracketed_mode_asks_first(cx: &mut TestAppContext) {
         let (cap, cfg) = Capture::new();
         let (pane, cx) = open(cx, cfg, PaneSpawn::default());
@@ -3204,6 +3324,39 @@ pub(crate) mod tests {
             assert_eq!(term.grid().history_size(), 0, "scrollback cleared");
             assert!(term.selection.is_none());
         });
+    }
+
+    #[gpui::test]
+    fn copy_animation_is_opt_in(cx: &mut TestAppContext) {
+        let (pane, cx) = open(cx, silent(), PaneSpawn::default());
+        feed(&pane, cx, b"word");
+        cx.dispatch_action(SelectAll);
+        cx.dispatch_action(Copy);
+        assert!(pane.read_with(cx, |p, _| p.copy_sweep.is_none()), "off by default");
+
+        let mut cfg = silent();
+        cfg.terminal.copy_animation = true;
+        let configure = |cx: &mut VisualTestContext, reduce_motion| {
+            let a11y = nox_mac::Accessibility { reduce_motion, ..Default::default() };
+            let settings = Settings::new(cfg.clone(), a11y);
+            cx.update(|_, cx| cx.set_global(settings));
+        };
+        let copy = |cx: &mut VisualTestContext| {
+            pane.update(cx, |p, cx| {
+                assert!(p.copy_selection(cx));
+                p.copy_sweep
+            })
+        };
+        configure(cx, true);
+        assert!(copy(cx).is_none(), "not under Reduce Motion");
+        configure(cx, false);
+        assert!(copy(cx).is_some());
+        assert!(selection(&pane, cx).is_some(), "the selection stays");
+
+        copy(cx);
+        let at = cell(&pane, cx, 0, 0);
+        mouse_down(cx, at, 1, Modifiers::none());
+        assert!(pane.read_with(cx, |p, _| p.copy_sweep.is_none()), "a new selection ends it");
     }
 
     #[gpui::test]

@@ -403,6 +403,20 @@ fn build() -> Vec<SettingMeta> {
         ),
         m(
             Terminal,
+            "terminal.copy_animation",
+            "Copy animation",
+            "Sweep a band of light over the selection when it is copied. Off under Reduce Motion.",
+            Bool,
+        ),
+        m(
+            Terminal,
+            "terminal.paste_animation",
+            "Paste animation",
+            "Sweep a band of light over pasted text when it appears. Off under Reduce Motion.",
+            Bool,
+        ),
+        m(
+            Terminal,
             "terminal.confirm_multiline_paste",
             "Confirm multi-line paste",
             "Ask before pasting text with several lines.",

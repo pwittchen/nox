@@ -847,6 +847,16 @@ corner or a divider.
   program asked). `terminal.copy_on_select = true`: finishing a selection (drag, double- or
   triple-click) copies it and shows a "Copied to clipboard" toast; a plain click copies
   nothing. Trailing whitespace is trimmed on copy.
+- `terminal.copy_animation = false`: when on, copying a selection (`⌘C` or copy on select) sweeps
+  a soft band of light over it, left to right in 300 ms, behind the text and in step on all
+  lines, brightening the selection's outline as it passes. It uses the theme's `text` color. The
+  selection stays. Never shown under Reduce Motion.
+- `terminal.paste_animation = true`: the same sweep over text pasted with `⌘V`, once it shows up
+  on the screen: right before the cursor, or its last occurrence if the program hides the cursor.
+  Whitespace and box borders are ignored when looking for it, and the start of a long text may be
+  missing. Over inverse video (how zsh shows a paste) the band uses the `bg` color. Nothing is
+  animated when the text isn't echoed within 1 s (password prompts, programs that show a
+  placeholder). Never shown under Reduce Motion.
 - Paste safety: pasting text with several lines into a shell outside bracketed mode asks first
   (`terminal.confirm_multiline_paste = true`).
 - `⌘A` selects all scrollback.
@@ -1483,6 +1493,8 @@ cursor_style = "block"       # "block" | "bar" | "underline"
 cursor_blink = false
 padding = [8, 6]             # [horizontal, vertical] px
 copy_on_select = true
+copy_animation = false       # sweep of light over the selection when it is copied
+paste_animation = true       # sweep of light over pasted text when it appears
 confirm_multiline_paste = true
 word_separators = " ()[]{}',\"`│"
 option_as_meta = "auto"      # "auto" | "left" | "right" | "both" | "none"

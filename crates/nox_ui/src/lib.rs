@@ -43,6 +43,7 @@ pub mod root_actions;
 pub mod scroll;
 pub mod settings;
 pub mod settings_state;
+pub mod sweep;
 pub mod terminal_element;
 pub mod text_input;
 pub mod theme;

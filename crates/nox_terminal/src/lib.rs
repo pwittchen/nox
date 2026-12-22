@@ -29,6 +29,7 @@
 pub mod grapheme;
 pub mod keys;
 pub mod limits;
+pub mod locate;
 pub mod mouse;
 pub mod osc;
 pub mod process;

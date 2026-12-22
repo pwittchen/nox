@@ -414,6 +414,8 @@ fn from_table(root: &Table, notices: &mut Vec<Notice>) -> Config {
         s.bool("cursor_blink", &mut t.cursor_blink);
         s.int_pair("padding", &mut t.padding);
         s.bool("copy_on_select", &mut t.copy_on_select);
+        s.bool("copy_animation", &mut t.copy_animation);
+        s.bool("paste_animation", &mut t.paste_animation);
         s.bool("confirm_multiline_paste", &mut t.confirm_multiline_paste);
         s.string("word_separators", &mut t.word_separators);
         s.enumeration("option_as_meta", &mut t.option_as_meta);
