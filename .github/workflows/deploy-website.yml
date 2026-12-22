@@ -9,15 +9,16 @@ on:
   workflow_dispatch:
   workflow_call:
 
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
-
 jobs:
   deploy:
     # A #no-deploy in the commit message of a branch push skips the deploy; calls from the release
     # workflow (tag pushes) always deploy.
     if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && contains(github.event.head_commit.message, '#no-deploy')) }}
+    # A newer deploy cancels the one still in progress. Set on the job, not the workflow, so that a
+    # run skipped by #no-deploy doesn't cancel a real deploy.
+    concurrency:
+      group: ${{ github.workflow }}-deploy
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     steps:
       # master, not the tag: the release commits the website's version to master after tagging.

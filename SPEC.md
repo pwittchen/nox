@@ -1833,7 +1833,8 @@ the commit message (push) or PR title contains `#no-deploy`.
 `/var/www/noxterminal/` on the VPS (secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_PORT`).
 It runs on pushes to `master` that touch `website/` (skipped when the commit message contains
 `#no-deploy`), by hand, and from the release workflow after a stable release is published, so the
-site's download version matches the release.
+site's download version matches the release. A newer deploy cancels the one still in
+progress; release runs are never cancelled this way.
 
 ### 15.3 Automatic updates
 nox updates itself from GitHub Releases with a small built-in updater (`nox_ui::updater`), not
