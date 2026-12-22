@@ -5,7 +5,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------------------------------------
 // Theme palettes of the window preview: the built-in `nox` palette and a few of the bundled
-// themes (themes/*.toml); the caption says there are more. Nord is dark only.
+// themes (themes/*.toml). Nord is dark only.
 const THEMES = {
   nox: {
     dark: {
@@ -138,57 +138,6 @@ document.querySelectorAll(".install-cmd").forEach((button) => {
     }, 1500);
   });
 });
-
-// ---------------------------------------------------------------------------------------------
-// Scroll reveal, staggered within each section.
-document.querySelectorAll("section").forEach((section) => {
-  section.querySelectorAll(".reveal").forEach((el, i) => {
-    el.style.setProperty("--delay", `${Math.min(i, 6) * 70}ms`);
-  });
-});
-
-const observer = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("in");
-        entry.target.addEventListener("transitionend", () => entry.target.classList.add("done"), { once: true });
-        observer.unobserve(entry.target);
-      }
-    }
-  },
-  { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
-);
-document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-observer.observe(document.querySelector(".showcase"));
-
-// Cards light up under the cursor (style.css, .card::before): one listener for the whole page.
-document.addEventListener("pointermove", (e) => {
-  const card = e.target instanceof Element && e.target.closest(".card");
-  if (!card) return;
-  const r = card.getBoundingClientRect();
-  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  card.style.setProperty("--my", `${e.clientY - r.top}px`);
-});
-
-// ---------------------------------------------------------------------------------------------
-// Hero tagline types itself out.
-const typed = document.querySelector(".typed");
-if (typed && !reducedMotion) {
-  const text = typed.dataset.type;
-  typed.textContent = "";
-  (async () => {
-    await sleep(700);
-    for (const ch of text) {
-      typed.textContent += ch;
-      await sleep(55 + Math.random() * 70);
-    }
-    await sleep(400);
-    document.querySelector(".block-cursor").style.visibility = "hidden";
-  })();
-} else {
-  document.querySelector(".block-cursor").style.visibility = "hidden";
-}
 
 // ---------------------------------------------------------------------------------------------
 // Window preview: each pane plays a little script, in a loop, while it's on screen.
@@ -413,7 +362,7 @@ const panes = [...document.querySelectorAll("[data-script]")].map(
 );
 if (reducedMotion) {
   panes.forEach((p) => p.renderStatic());
-  animToggle.hidden = true;
+  animToggle.closest(".anim-control").hidden = true;
 } else {
   const termObserver = new IntersectionObserver((entries) => {
     onScreen = entries[0].isIntersecting;

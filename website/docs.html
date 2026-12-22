@@ -19,7 +19,6 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap">
   <script>
     // Apply the saved theme before first paint to avoid a flash.
-    document.documentElement.classList.add("js");
     try {
       const t = localStorage.getItem("nox-theme");
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
@@ -35,17 +34,15 @@
   </script>
 </head>
 <body class="docs-page">
-  <div class="scanlines" aria-hidden="true"></div>
-
   <header class="nav">
     <a class="nav-brand" href="/">
       <img src="icon.png" alt="" width="22" height="22">
       <span>nox</span>
     </a>
     <nav class="nav-links">
-      <a href="/#features"><span class="slash">./</span>features</a>
-      <a class="nav-docs" href="/docs/" aria-current="page"><span class="slash">./</span>docs</a>
-      <a class="nav-cta" href="/#download"><span class="slash">./</span>install</a>
+      <a href="/#features">features</a>
+      <a class="nav-docs" href="/docs/" aria-current="page">docs</a>
+      <a class="nav-cta" href="/#download">install</a>
       <a href="https://github.com/pwittchen/nox" aria-label="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
       <button class="theme-toggle" type="button" aria-label="Theme: System" title="Theme: System">
         <svg class="i-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
@@ -234,7 +231,7 @@
         <h2><a class="anchor" href="#project-file">Project file</a></h2>
         <p>A folder can describe its own workspace in <code>.nox/workspace.toml</code>: name, color, environment variables and startup tabs with a command per pane. It is used when a workspace is created from that folder.</p>
         <div class="cli-window code-window">
-          <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">.nox/workspace.toml</span></div>
+          <div class="cli-bar"><span class="cli-title">.nox/workspace.toml</span></div>
 <pre class="cli-code" data-lang="toml"><code>name = "nox"
 color = "cyan"               # one of the theme's ANSI color names
 
@@ -437,7 +434,7 @@ panes = [{ command = "cargo watch -x check" }, { command = "git log --oneline -2
         <p>Every command accepts <code>--json</code>. Exit codes: <code>0</code> ok, <code>1</code> error, <code>2</code> usage, <code>3</code> conflict, <code>4</code> timeout.</p>
         <h3>Example: implementer and reviewer</h3>
         <div class="cli-window code-window">
-          <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">two agents, one workspace</span></div>
+          <div class="cli-bar"><span class="cli-title">two agents, one workspace</span></div>
 <pre class="cli-code" data-lang="sh"><code># in the implementer's pane
 $ nox name backend
 $ nox claim src/parser/ -m "rewriting the lexer"
@@ -465,7 +462,7 @@ $ nox read backend --last-output</code></pre>
         <p>A claim is an <strong>advisory</strong> lock on a file or folder, held by a pane, with an optional reason. Overlapping claims conflict: if another pane holds <code>src/parser/lexer.rs</code>, <code>nox claim src/parser/</code> fails with exit code <code>3</code> and the holder's name and reason — the agent can pick other work, or <code>--wait</code>.</p>
         <p>Claims end when released, when the pane closes or its program exits, when the tab moves to another workspace, or after <code>agents.claim_ttl</code> seconds (30 minutes) without renewal. They aren't enforced on the filesystem; they're a convention your agent instructions can rely on:</p>
         <div class="cli-window code-window">
-          <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">CLAUDE.md / AGENTS.md</span></div>
+          <div class="cli-bar"><span class="cli-title">CLAUDE.md / AGENTS.md</span></div>
 <pre class="cli-code"><code>Before editing files, claim them with `nox claim &lt;path&gt; -m "&lt;why&gt;"`.
 If the claim fails (exit code 3), pick other work or wait with `--wait`.
 Release your claims with `nox release` when you're done.</code></pre>
@@ -508,7 +505,7 @@ Release your claims with `nox release` when you're done.</code></pre>
         <p>All settings live in <code>~/.nox/config.toml</code>. Every key is optional; a missing key uses its default. Changes apply live on save — font, theme, padding, tabs, cursor, keys, sounds — except shell settings, which apply to new panes. <kbd>⌥⌘,</kbd> opens the file in <code>$VISUAL</code> / <code>$EDITOR</code> (or your default text editor).</p>
         <p>If the file fails to parse, nox keeps the last good config and shows the line and error; an invalid value falls back to its default with a notice. nox never overwrites a file it couldn't parse.</p>
         <div class="cli-window code-window">
-          <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">~/.nox/config.toml — all keys with defaults</span></div>
+          <div class="cli-bar"><span class="cli-title">~/.nox/config.toml — all keys with defaults</span></div>
 <pre class="cli-code" data-lang="toml"><code>[ui]
 theme = "nox"                # "nox", a bundled theme or one from ~/.nox/themes/
 mode = "system"              # "system" | "light" | "dark"
@@ -644,7 +641,7 @@ auto_install_updates = false  # true: download in the background, install on qui
         <h3>Your own theme</h3>
         <p>Drop a TOML file into <code>~/.nox/themes/</code> and set <code>theme</code> to its name. A file with a bundled theme's name overrides it. Missing keys fall back to the <code>nox</code> palette, so a theme can be as small as a few colors. Theme files from kayet work too.</p>
         <div class="cli-window code-window">
-          <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">~/.nox/themes/my-theme.toml</span></div>
+          <div class="cli-bar"><span class="cli-title">~/.nox/themes/my-theme.toml</span></div>
 <pre class="cli-code" data-lang="toml"><code>[dark]
 bg = "#1e1e2e"            # terminal background and pane card
 bg-sidebar = "#181825"    # sidebar, title bar
@@ -700,7 +697,7 @@ bright-black = "#585b70"
         <h2><a class="anchor" href="#key-bindings">Key bindings</a></h2>
         <p>Every shortcut can be changed in Settings → Keys or in <code>[keys]</code>: the action name (see the <a href="#shortcuts">shortcut table</a>) mapped to a keystroke. An empty string unbinds it and passes the key to the program. A key can also send raw bytes to the terminal.</p>
         <div class="cli-window code-window">
-          <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">~/.nox/config.toml</span></div>
+          <div class="cli-bar"><span class="cli-title">~/.nox/config.toml</span></div>
 <pre class="cli-code" data-lang="toml"><code>[keys]
 split_vertical = "cmd-alt-d"      # rebind
 command_palette = "cmd-shift-p"

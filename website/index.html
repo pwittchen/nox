@@ -19,7 +19,6 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap">
   <script>
     // Apply the saved theme before first paint to avoid a flash.
-    document.documentElement.classList.add("js");
     try {
       const t = localStorage.getItem("nox-theme");
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
@@ -43,19 +42,15 @@
     <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10"/><path d="M3 8h10"/></symbol>
     <symbol id="i-branch" viewBox="0 0 16 16"><circle cx="4.5" cy="3.75" r="1.5"/><circle cx="4.5" cy="12.25" r="1.5"/><circle cx="11.5" cy="5.25" r="1.5"/><path d="M4.5 5.25v5.5"/><path d="M11.5 6.75c0 3-7 2.25-7 4"/></symbol>
     <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2.5 4.5 8 8.75l5.5-4.25"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.25" y="7" width="9.5" height="6.75" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
     <symbol id="i-splitv" viewBox="0 0 16 16"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><path d="M8 2.75v10.5"/></symbol>
     <symbol id="i-splith" viewBox="0 0 16 16"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><path d="M2 8h12"/></symbol>
     <symbol id="i-max" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 9 7"/><path d="M6.5 13.5h-4v-4"/><path d="M2.5 13.5 7 9"/></symbol>
     <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8"/><path d="M12 4l-8 8"/></symbol>
-    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.25"/><path d="M10.25 10.25 13.5 13.5"/></symbol>
     <symbol id="i-term" viewBox="0 0 16 16"><path d="M3 4.5L6.5 8 3 11.5M8.5 12H13"/></symbol>
     <symbol id="i-claude" viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2"/></symbol>
     <symbol id="i-codex" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M5.5 6.3L7.5 8l-2 1.7M8.8 10h2"/></symbol>
     <symbol id="i-rust" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
   </svg>
-
-  <div class="scanlines" aria-hidden="true"></div>
 
   <header class="nav">
     <a class="nav-brand" href="#top">
@@ -63,9 +58,9 @@
       <span>nox</span>
     </a>
     <nav class="nav-links">
-      <a href="#features"><span class="slash">./</span>features</a>
-      <a class="nav-docs" href="/docs/"><span class="slash">./</span>docs</a>
-      <a class="nav-cta" href="#download"><span class="slash">./</span>install</a>
+      <a href="#features">features</a>
+      <a class="nav-docs" href="/docs/">docs</a>
+      <a class="nav-cta" href="#download">install</a>
       <a href="https://github.com/pwittchen/nox" aria-label="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
       <button class="theme-toggle" type="button" aria-label="Theme: System" title="Theme: System">
         <svg class="i-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
@@ -77,18 +72,14 @@
 
   <main id="top">
     <section class="hero">
-      <img class="hero-icon reveal" src="icon.png" alt="nox app icon" width="128" height="128">
-      <a class="announce reveal" href="https://github.com/pwittchen/nox/releases/latest"><span class="announce-tag">release notes</span>See what's new <span class="arrow" aria-hidden="true">→</span></a>
-      <h1 class="reveal glitch" data-text="nox">nox</h1>
-      <p class="hero-lead reveal"><span class="typed-wrap"><span class="typed" data-type="stay in command">stay in command</span><span class="block-cursor" aria-hidden="true"></span></span></p>
-      <p class="hero-sub reveal">A minimalistic, fast, native terminal for macOS.<br>Rust + GPUI on Metal. No web view. No telemetry. No noise.</p>
-      <div class="hero-cta reveal">
-        <button class="install-cmd" type="button" data-fast-goal="copy_brew_command" data-fast-goal-location="hero" aria-label="Copy the Homebrew install command"><span class="dollar">$</span><code>brew install --cask pwittchen/tap/nox</code><svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></button>
-        <a class="btn btn-primary" href="https://github.com/pwittchen/nox/releases/latest/download/nox-macos-aarch64.dmg" data-fast-goal="download_dmg" data-fast-goal-location="hero"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
-        <a class="btn btn-video" href="https://www.youtube.com/watch?v=5mnJeyUlhRc" data-video="5mnJeyUlhRc IhQL138ne8Q" data-video-times="0:34 1:10" data-fast-goal="watch_video" data-fast-goal-location="hero"><svg class="play" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25"/><path d="M6.5 5.4v5.2L10.7 8z"/></svg>Watch the videos</a>
+      <img class="hero-icon" src="icon.png" alt="nox app icon" width="80" height="80">
+      <h1>nox</h1>
+      <p class="hero-lead">A minimalistic, fast, native terminal for macOS.</p>
+      <div class="cta">
+        <a class="btn-primary" href="https://github.com/pwittchen/nox/releases/latest/download/nox-macos-aarch64.dmg" data-fast-goal="download_dmg" data-fast-goal-location="hero"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
+        <button class="install-cmd" type="button" data-fast-goal="copy_brew_command" data-fast-goal-location="hero" aria-label="Copy the Homebrew install command"><code>brew install --cask pwittchen/tap/nox</code><svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></button>
       </div>
-      <p class="note reveal">macOS 13+ · Apple Silicon · free &amp; open source</p>
-      <a class="scroll-hint" href="#preview" aria-label="Scroll to the preview"><span>scroll</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
+      <p class="note">macOS 13+ · Apple Silicon · free &amp; open source · <a href="https://www.youtube.com/watch?v=5mnJeyUlhRc" data-video="5mnJeyUlhRc IhQL138ne8Q" data-video-times="0:34 1:10" data-fast-goal="watch_video" data-fast-goal-location="hero">watch the videos</a><span class="anim-control"> · <button class="anim-toggle" type="button" aria-pressed="false" aria-label="Pause or resume the animation"><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.5 8z"/></svg><span>pause animation</span></button></span></p>
     </section>
 
     <!-- Mirrors the app (crates/nox_ui chrome.rs / pane.rs): 38px title bar, workspace chip, tab
@@ -128,80 +119,57 @@
       </div>
       <div class="theme-picker">
         <div class="theme-chips" role="radiogroup" aria-label="Theme of the preview" id="theme-chips"></div>
-        <p class="caption">17 bundled themes, light and dark.<br>Try a few on the window above. There are eleven more in the app.</p>
-        <button class="anim-toggle" type="button" aria-pressed="false" aria-label="Pause or resume the animation"><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.5 8z"/></svg><span>pause animation</span></button>
       </div>
     </section>
 
     <section id="features" class="features">
-      <h2 class="reveal">Fast. Native. Quiet.</h2>
+      <h2>Fast. Native. Quiet.</h2>
       <div class="grid">
-        <article class="card reveal">
-          <span class="card-no">01</span>
+        <div>
           <h3>Native to the metal</h3>
-          <p>Drawn by GPUI on Metal, text shaped by Core Text, menus by AppKit. A usable prompt in well under 150&nbsp;ms.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">02</span>
-          <h3>Splits &amp; tabs, like iTerm</h3>
-          <p>Split right with <kbd>⌘D</kbd>, below with <kbd>⌘⇧D</kbd>, nest them as deep as you like. Tabs on top, bottom or in a sidebar.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">03</span>
-          <h3>Workspaces</h3>
-          <p>Named groups of tabs per project, switched instantly with <kbd>⌘P</kbd>. Each keeps its own tabs, splits and agents.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">04</span>
+          <p>Rust and GPUI on Metal, text shaped by Core Text. A usable prompt in well under 150&nbsp;ms.</p>
+        </div>
+        <div>
+          <h3>Splits, tabs, workspaces</h3>
+          <p>Split with <kbd>⌘D</kbd>, nest as deep as you like, and switch between projects with <kbd>⌘P</kbd>.</p>
+        </div>
+        <div>
           <h3>Comes back after a reboot</h3>
-          <p>Quit, restart, reboot: every workspace returns with its tabs, splits and working directories — and every agent resumes its conversation.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">05</span>
-          <h3>Smooth everything</h3>
-          <p>Pixel-precise scrolling with trackpad momentum. Live window resize without flicker, stretching or garbled output.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">06</span>
-          <h3>Proven emulation core</h3>
-          <p>VT parsing, grid and scrollback from <code>alacritty_terminal</code>. Rendering, UI and the agent features are nox's own.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">07</span>
-          <h3>18 themes, 9 mono fonts</h3>
-          <p>Catppuccin, gruvbox, Nord, Tokyo Night, Kanagawa, Rosé Pine and more, light &amp; dark. JetBrains Mono by default; Fira Code, Hack, Commit Mono, OpenMono and friends bundled.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">08</span>
-          <h3>Find, links, prompts</h3>
-          <p>Search the scrollback with <kbd>⌘F</kbd>, open links with a click, jump between prompts with <kbd>⌘↑</kbd> <kbd>⌘↓</kbd>, copy the last command's output with <kbd>⌥⌘C</kbd>.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card-no">09</span>
+          <p>Tabs, splits and working directories return, and every agent resumes its conversation.</p>
+        </div>
+        <div>
+          <h3>One keystroke away</h3>
+          <p>Every command is in the palette, <kbd>⌘K</kbd>, and every shortcut is rebindable.</p>
+        </div>
+        <div>
+          <h3>Tuned in plain text</h3>
+          <p>One TOML file, applied live on save. 18 themes and 9 mono fonts are built in.</p>
+        </div>
+        <div>
           <h3>Nothing phones home</h3>
-          <p>No account, no telemetry, no built-in AI. nox runs no model and sends nothing anywhere. It hosts agents; it isn't one.</p>
-        </article>
+          <p>No account, no telemetry, no built-in AI. nox hosts agents; it isn’t one.</p>
+        </div>
       </div>
     </section>
 
     <section id="agents" class="agents">
-      <h2 class="reveal">A home for your agents.</h2>
-      <p class="lead reveal">Claude Code, Codex, Gemini CLI — nox knows which panes run an agent and what it's doing, tells you when one needs you, and lets them work together.</p>
+      <h2>A home for your agents.</h2>
       <div class="agents-grid">
-        <div class="np reveal" aria-label="Agents panel preview">
-          <div class="np-search"><svg class="ic"><use href="#i-search"/></svg><span class="np-ph">Agents…</span><span class="np-tabs"><span class="on">Agents</span><span>Activity</span></span></div>
-          <div class="np-list">
-            <div class="np-head">nox</div>
-            <div class="np-row sel"><i class="np-dot waiting"></i><span class="np-label">api</span><span class="np-detail">2 Fix the flaky API test · allow rm -rf target/? · ~/dev/nox/api</span><span class="np-hint">needs input · 12s</span></div>
-            <div class="np-row"><span class="np-label">reviewer</span><span class="np-detail">3 Review · ~/dev/nox · ✉ 1</span><span class="np-hint">idle · unseen</span></div>
-            <div class="np-row"><i class="np-dot running"></i><span class="np-label">backend</span><span class="np-detail">1 Stream PTY output · ~/dev/nox · ⎇ feat/stream · 1 claim(s)</span><span class="np-hint">working · 4m</span></div>
-            <div class="np-head">blog</div>
-            <div class="np-row"><span class="np-label">gemini</span><span class="np-detail">1 Draft release notes · ~/dev/blog</span><span class="np-hint">idle</span></div>
+        <div class="notes">
+          <div>
+            <h3>Knows the state</h3>
+            <p>See which panes run Claude Code, Codex or Gemini CLI, and whether they are working, idle or need input.</p>
           </div>
-          <div class="np-foot">↑↓ navigate &nbsp; ↵ jump &nbsp; ⇥ activity &nbsp; esc close</div>
+          <div>
+            <h3>Taps you on the shoulder</h3>
+            <p>A sound and a notification when an agent needs you. <kbd>⌘J</kbd> jumps straight to it.</p>
+          </div>
+          <div>
+            <h3>Lets them cooperate</h3>
+            <p>Messages, waits and file claims over a local Unix socket. Never a network port, always visible to you.</p>
+          </div>
         </div>
-        <div class="cli-window reveal">
-          <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">nox — agent CLI</span></div>
+        <div class="cli-window">
 <pre class="cli-code"><code><span class="c-com"># every pane has `nox` on its PATH and its own identity</span>
 <span class="c-prompt">$</span> nox name backend
 <span class="c-prompt">$</span> nox status working -m <span class="c-str">"refactoring"</span>
@@ -214,102 +182,28 @@
 <span class="c-prompt">$</span> claude mcp add nox -- nox mcp <span class="c-com"># same ops as MCP tools</span></code></pre>
         </div>
       </div>
-      <div class="notes reveal">
-        <p><strong>Knows the state.</strong> Working, needs input, idle, exited — from hooks, OSC notifications, titles or activity. Shown in tabs, pane headers and the agents panel.</p>
-        <p><strong>Taps you on the shoulder.</strong> A sound and a notification when an agent needs you and nox isn't in front. <kbd>⌘J</kbd> jumps straight to it.</p>
-        <p><strong>Cooperation, not chaos.</strong> Messages, waits and advisory file claims over a local Unix socket. Never a network port, always visible to you.</p>
-      </div>
-    </section>
-
-    <section id="palette" class="palette">
-      <h2 class="reveal">Every command, one keystroke away.</h2>
-      <p class="lead reveal">Press <kbd>⌘K</kbd>, type a few letters, hit <kbd>↵</kbd>. Every command shows its shortcut, so the palette doubles as a cheat sheet.</p>
-      <div class="np np-palette reveal" aria-hidden="true">
-        <div class="np-search"><svg class="ic"><use href="#i-search"/></svg><span class="np-q">sp<span class="caret"></span></span></div>
-        <div class="np-list">
-          <div class="np-row sel"><span class="np-label">Split Vertically</span><span class="np-detail"></span><span class="np-hint">⌘D</span></div>
-          <div class="np-row"><span class="np-label">Split Horizontally</span><span class="np-detail"></span><span class="np-hint">⇧⌘D</span></div>
-          <div class="np-row"><span class="np-label">Previous Pane</span><span class="np-detail"></span><span class="np-hint">⌘[</span></div>
-          <div class="np-row"><span class="np-label">Switch Appearance…</span><span class="np-detail"></span><span class="np-hint">⇧⌘L</span></div>
-          <div class="np-row"><span class="np-label">Send Selection to…</span><span class="np-detail"></span><span class="np-hint">⇧⌘S</span></div>
-        </div>
-        <div class="np-foot">↑↓ navigate &nbsp; ↵ run &nbsp; esc close</div>
-      </div>
-    </section>
-
-    <section id="keys" class="shortcuts">
-      <h2 class="reveal">Hands on the keyboard.</h2>
-      <dl class="keys reveal">
-        <div><dt>Command palette</dt><dd><kbd>⌘</kbd><kbd>K</kbd></dd></div>
-        <div><dt>Split right / below</dt><dd><kbd>⌘</kbd><kbd>D</kbd><span class="or">/</span><kbd>⌘</kbd><kbd>⇧</kbd><kbd>D</kbd></dd></div>
-        <div><dt>Focus pane</dt><dd><kbd>⌘</kbd><kbd>⌥</kbd><kbd>←↑↓→</kbd></dd></div>
-        <div><dt>Maximize / restore pane</dt><dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>↵</kbd></dd></div>
-        <div><dt>New tab / agent tab</dt><dd><kbd>⌘</kbd><kbd>T</kbd><span class="or">/</span><kbd>⌥</kbd><kbd>⌘</kbd><kbd>T</kbd></dd></div>
-        <div><dt>Switch workspace</dt><dd><kbd>⌘</kbd><kbd>P</kbd></dd></div>
-        <div><dt>Open folder as workspace</dt><dd><kbd>⌘</kbd><kbd>O</kbd></dd></div>
-        <div><dt>Next agent needing you</dt><dd><kbd>⌘</kbd><kbd>J</kbd></dd></div>
-        <div><dt>Agents panel</dt><dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>A</kbd></dd></div>
-        <div><dt>Toggle sidebar</dt><dd><kbd>⌘</kbd><kbd>\</kbd></dd></div>
-        <div><dt>Previous / next prompt</dt><dd><kbd>⌘</kbd><kbd>↑</kbd><span class="or">/</span><kbd>↓</kbd></dd></div>
-        <div><dt>Switch appearance</dt><dd><kbd>⌘</kbd><kbd>⇧</kbd><kbd>L</kbd></dd></div>
-        <div><dt>Settings</dt><dd><kbd>⌘</kbd><kbd>,</kbd></dd></div>
-      </dl>
-      <p class="keys-note reveal">Every shortcut is in the menu bar and rebindable in <code>[keys]</code>.</p>
-    </section>
-
-    <section id="config" class="config">
-      <h2 class="reveal">Tuned in plain text.</h2>
-      <p class="lead reveal">One TOML file, applied live on save. Edit it by hand or in the Settings window (<kbd>⌘,</kbd>) — both stay in sync, and your comments survive.</p>
-      <div class="cli-window config-window reveal">
-        <div class="cli-bar"><span class="lights"><i></i><i></i><i></i></span><span class="cli-title">~/.nox/config.toml</span></div>
-<pre class="cli-code"><code><span class="c-sec">[ui]</span>
-theme = <span class="c-str">"nox"</span>                 <span class="c-com"># or any of the 17 bundled, or ~/.nox/themes/</span>
-mode = <span class="c-str">"system"</span>               <span class="c-com"># "system" | "light" | "dark"</span>
-dim_inactive_panes = <span class="c-num">0.15</span>
-
-<span class="c-sec">[tabs]</span>
-position = <span class="c-str">"top"</span>              <span class="c-com"># "top" | "bottom" | "left"</span>
-title = <span class="c-str">"auto"</span>                <span class="c-com"># "auto" | "cwd" | "process"</span>
-
-<span class="c-sec">[font]</span>
-family = <span class="c-str">"JetBrains Mono"</span>
-size = <span class="c-num">14</span>
-line_height = <span class="c-num">1.0</span>             <span class="c-com"># × natural line height</span>
-
-<span class="c-sec">[agents]</span>
-restore = <span class="c-str">"resume"</span>            <span class="c-com"># resume conversations on relaunch</span>
-keep_awake = <span class="c-num">true</span>             <span class="c-com"># no sleep while an agent works</span>
-scope = <span class="c-str">"workspace"</span>           <span class="c-com"># a workspace is a team</span>
-
-<span class="c-sec">[agents.claude]</span>
-command = <span class="c-str">"claude"</span>
-resume = <span class="c-str">"claude --resume {session}"</span></code></pre>
-      </div>
     </section>
 
     <section id="download" class="download">
-      <img class="reveal" src="icon.png" alt="" width="72" height="72">
-      <p class="download-version reveal"><a class="version-pill" href="https://github.com/pwittchen/nox/releases/tag/v0.7.3">v0.7.3</a></p>
-      <h2 class="reveal">stay in command</h2>
-      <p class="reveal">Free and open source. For Macs with Apple Silicon, macOS 13 or newer.</p>
-      <div class="reveal">
-        <a class="btn btn-primary" href="https://github.com/pwittchen/nox/releases/latest/download/nox-macos-aarch64.dmg" data-fast-goal="download_dmg" data-fast-goal-location="download"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
-        <button class="install-cmd" type="button" data-fast-goal="copy_brew_command" data-fast-goal-location="download" aria-label="Copy the Homebrew install command"><span class="dollar">$</span><code>brew install --cask pwittchen/tap/nox</code><svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></button>
-        <p class="note">Installs <code>nox.app</code> and the <code>nox</code> agent CLI. Update with <code>brew upgrade --cask nox</code>.<br><a href="https://github.com/pwittchen/nox/releases">Release notes &amp; previous versions</a> · <a href="https://github.com/pwittchen/nox">Source code</a></p>
+      <h2>Stay in command.</h2>
+      <div class="cta">
+        <a class="btn-primary" href="https://github.com/pwittchen/nox/releases/latest/download/nox-macos-aarch64.dmg" data-fast-goal="download_dmg" data-fast-goal-location="download"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
+        <button class="install-cmd" type="button" data-fast-goal="copy_brew_command" data-fast-goal-location="download" aria-label="Copy the Homebrew install command"><code>brew install --cask pwittchen/tap/nox</code><svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></button>
       </div>
+      <p class="note"><a class="version-pill" href="https://github.com/pwittchen/nox/releases/tag/v0.7.3">v0.7.3</a> · <a href="https://github.com/pwittchen/nox/releases">release notes</a> · update with <code>brew upgrade --cask nox</code></p>
     </section>
 
     <section id="contact" class="contact-section">
-      <h2 class="reveal">Contact &amp; Support</h2>
-      <p class="lead reveal">Questions, feedback or a bug report? Email me and I'll get back to you.<br>I am available for contracts, project development and consulting.</p>
-      <div class="contact reveal">
+      <h2>Contact &amp; Support</h2>
+      <p class="lead">Questions, feedback or a bug report? Email me and I'll get back to you. <br>I am available for contracts, project development and consulting.</p>
+      <div class="contact">
         <img class="contact-avatar" src="avatar.png" alt="Piotr Wittchen" width="64" height="64" loading="lazy">
         <div class="contact-body">
           <h3 class="contact-name">Piotr Wittchen</h3>
           <p class="contact-role">software engineer · creator of nox</p>
           <p class="contact-links"><a href="https://wittchen.io" target="_blank" rel="noopener">wittchen.io</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/pwittchen" target="_blank" rel="noopener">github.com/pwittchen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/pwittchen/nox" target="_blank" rel="noopener">Source code</a></p>
         </div>
-        <a class="btn btn-primary contact-button" href="mailto:piotr@wittchen.io"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5"/><path d="M2.25 4.25 8 8.75l5.75-4.5"/></svg>piotr@wittchen.io</a>
+        <a class="btn-primary contact-button" href="mailto:piotr@wittchen.io"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5"/><path d="M2.25 4.25 8 8.75l5.75-4.5"/></svg>piotr@wittchen.io</a>
       </div>
     </section>
   </main>
