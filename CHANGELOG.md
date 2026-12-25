@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — 2026-12-25
+
+- Update the aictl icon to its new logo #no-deploy (ec84555)
+
 ## 0.8.0 — 2026-12-22
 
 - Add six more attention sounds to choose from (26a5fbb)
