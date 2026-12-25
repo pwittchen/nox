@@ -729,7 +729,6 @@ pub fn brand_tint(name: &str) -> Option<u32> {
         "claude" => 0xD97757,
         "codex" => 0x10A37F,
         "gemini" | "gcloud" | "antigravity" => 0x4285F4,
-        "aictl" => 0x5ED3F3,
         "junie" => 0x47E054,
         "copilot" => 0x8957E5,
         "aider" => 0x14B014,
