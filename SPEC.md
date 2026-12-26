@@ -1743,9 +1743,8 @@ shell ◀───────────────────────�
 - SemVer. A release is cut by pushing a tag `vX.Y.Z`; the tag is the source of truth for the
   version. The release workflow writes it into the workspace `version` in `Cargo.toml` and the
   workspace entries of `Cargo.lock` (`scripts/release/set_version.sh`) before building, and for
-  stable tags first commits that bump to `master` (together with the website's download version,
-  `scripts/release/set_website_version.sh`), before the build, so `Cargo.toml` and the website
-  there always hold the latest released version. A tag that isn't valid SemVer fails the release.
+  stable tags first commits that bump to `master`, before the build, so `Cargo.toml` there always
+  holds the latest released version. A tag that isn't valid SemVer fails the release.
 - `CHANGELOG.md`: changes for the next release go into the `## [Unreleased]` section at the top
   (optional). On release, `scripts/release/changelog.sh` takes the notes from that section if it
   has content, else from an existing `## X.Y.Z` section (brackets optional), else from the commit
@@ -1838,9 +1837,8 @@ the commit message (push) or PR title contains `#no-deploy`.
 `deploy-website.yml` builds the website (`website/`, Bun) and rsyncs `website/dist/` to
 `/var/www/noxterminal/` on the VPS (secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_PORT`).
 It runs on pushes to `master` that touch `website/` (skipped when the commit message contains
-`#no-deploy`), by hand, and from the release workflow after a stable release is published, so the
-site's download version matches the release. A newer deploy cancels the one still in
-progress; release runs are never cancelled this way.
+`#no-deploy`) and by hand; releases don't deploy it. A newer deploy cancels the one still in
+progress.
 
 ### 15.3 Automatic updates
 nox updates itself from GitHub Releases with a small built-in updater (`nox_ui::updater`), not

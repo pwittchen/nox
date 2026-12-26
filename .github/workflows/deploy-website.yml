@@ -1,18 +1,16 @@
 # Builds the website (website/, Bun) and rsyncs website/dist/ to /var/www/noxterminal/ on the VPS
 # (secrets VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_PORT). Runs on pushes to master that touch
-# website/, by hand, and from release.yml once a stable release is published (SPEC §15.2).
+# website/ and by hand (SPEC §15.2).
 name: deploy-website
 on:
   push:
     branches: [master]
     paths: ['website/**']
   workflow_dispatch:
-  workflow_call:
 
 jobs:
   deploy:
-    # A #no-deploy in the commit message of a branch push skips the deploy; calls from the release
-    # workflow (tag pushes) always deploy.
+    # A #no-deploy in the commit message of a branch push skips the deploy.
     if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && contains(github.event.head_commit.message, '#no-deploy')) }}
     # A newer deploy cancels the one still in progress. Set on the job, not the workflow, so that a
     # run skipped by #no-deploy doesn't cancel a real deploy.
@@ -21,7 +19,6 @@ jobs:
       cancel-in-progress: true
     runs-on: ubuntu-24.04
     steps:
-      # master, not the tag: the release commits the website's version to master after tagging.
       - uses: actions/checkout@v7
         with:
           ref: master

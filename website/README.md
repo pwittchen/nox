@@ -17,8 +17,6 @@ it looks like the app; it starts in the dark `nox` palette on light pages too, a
 switch themes (`nox-light` is the light one). The landing page stays short; details (shortcuts, config, agents) belong in
 the docs.
 
-The version link in the download section is plain HTML; the release workflow bumps it (and the
-version in the `cargo test` demo in `script.js`) via `scripts/release/set_website_version.sh`.
 `llms.txt` (an [llmstxt.org](https://llmstxt.org) index), `llms-full.txt` (features, agent CLI,
 shortcuts and config in plain text) and `robots.txt` are copied into `dist/` as is. Keep the
 `llms` files and `docs.html` in sync with `index.html` and SPEC.md.
@@ -27,5 +25,4 @@ shortcuts and config in plain text) and `robots.txt` are copied into `dist/` as 
 `dist/docs/index.html` (asset paths one level up), so `/docs` works on any static server too.
 
 Pushes to `master` that touch `website/` deploy the built site to the VPS
-(`.github/workflows/deploy-website.yml`); so does every stable release. `#no-deploy` in the
-commit message skips it.
+(`.github/workflows/deploy-website.yml`). `#no-deploy` in the commit message skips it.
