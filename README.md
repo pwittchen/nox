@@ -8,7 +8,7 @@
   <a href="https://github.com/pwittchen/nox/actions/workflows/ci.yml"><img src="https://github.com/pwittchen/nox/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
 </p>
 
-<p align="center"><a href="https://noxterminal.app"><strong>noxterminal.app</strong></a></p>
+<p align="center"><a href="https://wittchen.io/p/nox/"><strong>wittchen.io/p/nox</strong></a></p>
 
 <p align="center">a minimalistic, fast, native terminal for macOS, built in Rust with GPUI.</p>
 

@@ -15,7 +15,7 @@ use crate::theme::Theme;
 
 pub const AUTHOR: &str = "Piotr Wittchen";
 pub const AUTHOR_WEBSITE: &str = "https://wittchen.io";
-pub const WEBSITE: &str = "https://noxterminal.app/";
+pub const WEBSITE: &str = "https://wittchen.io/p/nox/";
 pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 
 static ICON: LazyLock<Arc<Image>> = LazyLock::new(|| {
@@ -191,7 +191,7 @@ mod tests {
     #[test]
     fn links_show_without_scheme() {
         assert_eq!(strip_scheme("https://wittchen.io"), "wittchen.io");
-        assert_eq!(strip_scheme(WEBSITE), "noxterminal.app");
+        assert_eq!(strip_scheme(WEBSITE), "wittchen.io/p/nox");
         assert_eq!(strip_scheme("http://example.com/x"), "example.com/x");
         assert_eq!(strip_scheme("github.com/a/b"), "github.com/a/b");
         assert!(REPOSITORY.starts_with("https://"));
