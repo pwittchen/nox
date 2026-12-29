@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.2 — 2026-12-29
+
+- Update zbus to 5.19.1 and drop its audit ignore (c9b6ea8)
+- Link to the website under wittchen.io/p/nox (e22ce18)
+- Point the website to its address on wittchen.io (1e3ffbb)
+- Use the DataFast code of wittchen.io on the website (76ae278)
+- Remove the website deploy workflow (7c2ad17)
+- Ignore the Linux-only zbus advisory in cargo audit #no-deploy (4f055e2)
+- Update README.md (31b39f5)
+- Remove the app version from the website and its deploy from releases (8853eac)
+- Add aictl to the More apps links in the website footer (043118f)
+
 ## 0.8.1 — 2026-12-25
 
 - Update the aictl icon to its new logo #no-deploy (ec84555)
